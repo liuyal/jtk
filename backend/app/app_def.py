@@ -79,4 +79,4 @@ DB_NAME_JFT = DB(
 DB_ALL = [DB_NAME_JFT]
 
 # Cache Constants
-CACHE_KEY_ACTIVITY = "activities:all"
+CACHE_KEY_ACTIVITY = "activity:all"
