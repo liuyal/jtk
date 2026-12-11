@@ -40,5 +40,5 @@ class BaseTest:
     def reset_db(cls):
         """Reset the database"""
 
-        response = cls.session.post(f"{cls.url}/reset-database", params={"db_name": "ALL"})
+        response = cls.session.post(f"{cls.url}/db-reset", params={"db_name": "ALL", "db_reset_token": "1234"})
         assert response.status_code == 204
