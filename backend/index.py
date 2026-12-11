@@ -97,8 +97,10 @@ for router in routers:
 
 if __name__ == "__main__":
     log_conf = configure_logging(BACKEND_DIR / 'log_conf.yaml', args.debug)
-    uvicorn.run("index:app",
-                host=args.host,
-                port=int(args.port),
-                reload=args.debug,
-                log_config=log_conf)
+    uvicorn.run(
+        "index:app",
+        host=args.host,
+        port=int(args.port),
+        reload=args.debug,
+        log_config=log_conf
+    )

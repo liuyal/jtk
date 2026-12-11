@@ -25,9 +25,8 @@ def get_request_id() -> str:
 
 
 def set_request_id(request_id: str | None = None) -> str:
-    """Set (or generate) the request ID for the current async task.
-
-    Returns the ID that was set so the caller can echo it in response headers.
+    """ Set (or generate) the request ID for the current async task.
+        Returns the ID that was set so the caller can echo it in response headers.
     """
 
     rid = request_id or str(uuid.uuid4())
@@ -36,13 +35,11 @@ def set_request_id(request_id: str | None = None) -> str:
 
 
 class CorrelationFilter(logging.Filter):
-    """Injects ``request_id`` into every LogRecord.
-
-    Reads from the ContextVar so the value is always correct for the
-    currently executing async task, even under high concurrency.
-
-    Registered in log_conf.yaml via dictConfig's () factory syntax so it is
-    active before the first log record is emitted — no startup race condition.
+    """ Injects request_id into every LogRecord.
+        Reads from the ContextVar so the value is always correct for the
+        currently executing async task, even under high concurrency.
+        Registered in log_conf.yaml via dictConfig's () factory syntax so it is
+        active before the first log record is emitted — no startup race condition.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:

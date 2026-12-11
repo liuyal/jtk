@@ -10,9 +10,15 @@
 import os
 import pathlib
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Optional
 
 from dotenv import load_dotenv
+
+
+class DBTarget(str, Enum):
+    ACTIVITY = "ACTIVITY"
+    ALL = "ALL"
 
 
 @dataclass
@@ -46,7 +52,6 @@ TMP_DIR.mkdir(parents=True, exist_ok=True)
 # Load environment variables from .env file
 if not (ROOT_DIR / 'env' / '.env').exists():
     raise Exception("Environment file .env not found in env directory.")
-
 load_dotenv(ROOT_DIR / 'env' / '.env')
 
 # MongoDB Connection Details
@@ -59,6 +64,7 @@ MONGODB_URL = f"mongodb://{MONGODB_USER}:{MONGODB_PASS}@{MONGODB_HOST}:{MONGODB_
 # DB Constants
 DB_CORE = "jft"
 DB_NAME_ACTIVITY = f"{DB_CORE}-activity"
+DB_RESET_TOKEN = os.getenv("DB_RESET_TOKEN", "default").strip()
 
 # DB COLLECTIONS
 DB_COLLECTION_ACTIVITY = DBCollection(name="activity")

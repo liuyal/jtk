@@ -22,10 +22,8 @@ class BaseTest:
 
         cls.host = pytest.options['host']
         cls.port = pytest.options['port']
-
         cls.protocol = "http"
         cls.url = f"{cls.protocol}://{cls.host}:{cls.port}/api/v1"
-
         cls.session = requests.Session()
 
         response = cls.session.get(f"{cls.protocol}://{cls.host}:{cls.port}/")

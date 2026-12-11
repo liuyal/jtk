@@ -17,6 +17,7 @@ class Activity(BaseModel):
     _id: str
     activity_type: str
     title: str
+    event: str
     date: str
     distance: float
     elevation_gain: float | None
@@ -29,6 +30,7 @@ class Activity(BaseModel):
 class ActivityCreate(BaseModel):
     activity_type: str
     title: str
+    event: str | None = None
     date: str
     distance: float
     elevation_gain: float | None = None
@@ -41,6 +43,7 @@ class ActivityCreate(BaseModel):
 class ActivityUpdate(BaseModel):
     activity_type: str | None = None
     title: str | None = None
+    event: str | None = None
     date: str | None = None
     distance: float | None = None
     elevation_gain: float | None = None

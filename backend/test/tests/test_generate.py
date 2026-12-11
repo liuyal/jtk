@@ -18,5 +18,4 @@ class TestJftTMGenerate(BaseTest):
     def test_generate_mock_data(self, request):
         logging.info(f"--- Starting test: {request.node.name} ---")
         self.__class__.reset_db()
-
         logging.info(f"--- Test: {request.node.name} Complete ---")
