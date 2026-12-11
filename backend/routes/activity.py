@@ -44,25 +44,36 @@ logger = logging.getLogger(__name__)
             response_model=list[Activity],
             status_code=status.HTTP_200_OK)
 async def get_all_activities(request: Request):
-    """ Get the status of all runners. """
+    """ Get all activities from database """
 
+    # Check if cached data is available
     cached = cache_get(CACHE_KEY_ACTIVITY)
-    if cached is not None:
-        return JSONResponse(status_code=status.HTTP_200_OK,
-                            content=cached)
 
+    # If cached data is available, return it
+    if cached is not None:
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content=cached
+        )
+
+    # If no cached data, fetch from database
     db = request.app.state.mdb
 
     # Retrieve all activity from database
-    activities = await db.find(DB_NAME_ACTIVITY,
-                               DB_COLLECTION_ACTIVITY.name,
-                               {})
+    activities = await db.find(
+        DB_NAME_ACTIVITY,
+        DB_COLLECTION_ACTIVITY.name,
+        {}
+    )
 
     # Update cache
     cache_set(CACHE_KEY_ACTIVITY, activities)
 
-    return JSONResponse(status_code=status.HTTP_200_OK,
-                        content=activities)
+    # Return the activities
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content=activities
+    )
 
 
 @router.post(f"/api/{API_VERSION}/activities",
@@ -79,9 +90,13 @@ async def create_activity(request: Request,
     request_data = activity.model_dump()
 
     # Check no duplicated title
-    existing = await db.find_one(DB_NAME_ACTIVITY, DB_COLLECTION_ACTIVITY.name, {
-        "title": request_data["title"],
-    })
+    existing = await db.find_one(
+        DB_NAME_ACTIVITY,
+        DB_COLLECTION_ACTIVITY.name,
+        {"title": request_data["title"]}
+    )
+
+    # Duplicate title found, return error response
     if existing is not None:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -89,19 +104,21 @@ async def create_activity(request: Request,
         )
 
     # Assign _id
-    db_insert = Activity(**request_data).model_dump()
-    db_insert["_id"] = str(uuid.uuid4())
+    db_insert = {**request_data, "_id": str(uuid.uuid4())}
 
     # Create the activity in the database
-    await db.create(DB_NAME_ACTIVITY,
-                    DB_COLLECTION_ACTIVITY.name,
-                    db_insert)
+    await db.create(
+        DB_NAME_ACTIVITY,
+        DB_COLLECTION_ACTIVITY.name,
+        db_insert
+    )
 
     # Invalidate cache so next GET is new activity
     cache_invalidate(CACHE_KEY_ACTIVITY)
-
-    return JSONResponse(status_code=status.HTTP_201_CREATED,
-                        content=request_data)
+    return JSONResponse(
+        status_code=status.HTTP_201_CREATED,
+        content=db_insert
+    )
 
 
 @router.put(f"/api/{API_VERSION}/activities/{{activity_id}}",
