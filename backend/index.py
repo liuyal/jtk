@@ -37,9 +37,7 @@ async def lifespan(app):
 
     # Attach the database client to the app state
     app.state.mdb = mongodb_client
-
     yield
-
     # Close the mongo client connection
     await mongodb_client.close()
 
@@ -47,14 +45,16 @@ async def lifespan(app):
 parser = build_parser()
 args = parser.parse_args()
 
-app = FastAPI(title="JFT",
-              description="API spec for JFT application",
-              version="0.1.0",
-              docs_url=f"/api/{API_VERSION}/docs",
-              redoc_url=f"/api/{API_VERSION}/redoc",
-              openapi_url=f"/api/{API_VERSION}/openapi.json",
-              debug=args.debug,
-              lifespan=lifespan)
+app = FastAPI(
+    title="JFT",
+    description="API spec for JFT application",
+    version="0.1.0",
+    docs_url=f"/api/{API_VERSION}/docs",
+    redoc_url=f"/api/{API_VERSION}/redoc",
+    openapi_url=f"/api/{API_VERSION}/openapi.json",
+    debug=args.debug,
+    lifespan=lifespan
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -73,9 +73,7 @@ async def profile_request(request: Request, call_next):
     if "profile" in request.query_params:
         profiler = Profiler(async_mode="enabled")
         profiler.start()
-
         await call_next(request)
-
         profiler.stop()
         return HTMLResponse(profiler.output_html())
 

@@ -1,5 +1,6 @@
 import csv
 import datetime
+import json
 import pathlib
 import re
 
@@ -81,11 +82,12 @@ if __name__ == "__main__":
 
     [print(i) for i in rows]
     print("DAYS", len(rows))
-
     run_total = sum([i.get("distance", 0) for i in rows if i.get("type", "") != "BIKE"])
     print("RUN:", run_total)
-
     bike_total = sum([i.get("distance", 0) for i in rows if i.get("type", "") == "BIKE"])
     print("BIKE:", bike_total)
-
     print("TOTAL:", run_total + bike_total)
+
+    dst = output_path / f"{sheet_name}_tracker.json"
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write(json.dumps(rows, indent=2))
