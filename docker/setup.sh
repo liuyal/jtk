@@ -86,6 +86,7 @@ if [[ -n "$START_FLAG" ]]; then
   echo "Starting Docker containers..."
   docker compose -f docker-compose.yml up -d $FORCE_RECREATE_FLAG
   echo "Access the application at: https://localhost"
+  echo "Access the API documentation at: http://localhost:5000/api/v1/docs#"
 fi
 
 echo "Docker setup complete"

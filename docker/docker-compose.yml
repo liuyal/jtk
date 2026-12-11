@@ -13,22 +13,22 @@ services:
 #      - "80:80"
 #      - "443:443"
 
-  jft-backend-app:
-    build:
-      context: ./.build/alpine
-      dockerfile: dockerfile_alpine
-    image: jft-backend-app:latest
-    container_name: jft-backend-app
-    restart: unless-stopped
-    environment:
-      - PYTHONPATH=/home:/home/app:/home/app/backend
-    depends_on:
-      - jft-mongodb-app
-    ports:
-      - "5000:5000"
-    volumes:
-      - ../:/home/app
-      - ./main.py:/home/main.py:ro
+#  jft-backend-app:
+#    build:
+#      context: ./.build/alpine
+#      dockerfile: dockerfile_alpine
+#    image: jft-backend-app:latest
+#    container_name: jft-backend-app
+#    restart: unless-stopped
+#    environment:
+#      - PYTHONPATH=/home:/home/app:/home/app/backend
+#    depends_on:
+#      - jft-mongodb-app
+#    ports:
+#      - "5000:5000"
+#    volumes:
+#      - ../:/home/app
+#      - ./main.py:/home/main.py:ro
 
   jft-mongodb-app:
     build:
