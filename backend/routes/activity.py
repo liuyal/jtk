@@ -180,15 +180,48 @@ async def update_activity(request: Request,
     # Get the database client from the request state
     db = request.app.state.mdb
 
+    query = {"_id": activity_id}
+    time_fields = {"start_time", "end_time"} & update_data.keys()
+
+    # The model validator only sees the request body, so when just one of the
+    # time fields is sent, check it against the stored value of the other
+    if len(time_fields) == 1:
+        existing = await db.find_one(
+            DB_NAME_ACTIVITY,
+            DB_COLLECTION_ACTIVITY.name,
+            query
+        )
+
+        if existing is None:
+            raise _not_found(activity_id)
+
+        start = update_data.get("start_time", existing.get("start_time"))
+        end = update_data.get("end_time", existing.get("end_time"))
+
+        if None not in (start, end) and end < start:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="end_time must be >= start_time"
+            )
+
+        # Pin the untouched time field so a concurrent change cannot slip past the check
+        other = ({"start_time", "end_time"} - time_fields).pop()
+        query[other] = existing.get(other)
+
     # Atomically update the activity and fetch the updated document
     updated_activity = await db.find_one_and_update(
         DB_NAME_ACTIVITY,
         DB_COLLECTION_ACTIVITY.name,
         update_data,
-        {"_id": activity_id}
+        query
     )
 
     if updated_activity is None:
+        if len(time_fields) == 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="activity was modified concurrently, retry"
+            )
         raise _not_found(activity_id)
 
     # Invalidate stale cache entries; they are repopulated on next read
