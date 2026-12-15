@@ -22,10 +22,10 @@ from backend.app.app_def import (
     API_VERSION,
     DBTarget,
     DB_RESET_TOKEN,
-    DB_NAME_JFT,
+    DB_ACTIVITY,
     DB_ALL
 )
-from backend.app.cache import cache_invalidate_prefix
+from backend.app.cache import cache_clear_all
 
 router = APIRouter()
 
@@ -36,7 +36,7 @@ def db_selection(db_name: DBTarget):
     """ Helper function to select the database based on the db_name parameter. """
 
     if db_name == DBTarget.ACTIVITY:
-        return [DB_NAME_JFT]
+        return [DB_ACTIVITY]
 
     elif db_name == DBTarget.ALL:
         return DB_ALL
@@ -90,6 +90,6 @@ async def reset_database(request: Request,
     await db.configure(clean_db=db_target_list)
 
     # Clear all in-memory caches so stale data is never served after a reset
-    cache_invalidate_prefix()
+    cache_clear_all()
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

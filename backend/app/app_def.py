@@ -42,6 +42,8 @@ class DB:
 
 # Global Constants
 API_VERSION = "v1"
+CACHE_MAX_SIZE = 256
+CACHE_TTL_SECONDS = 60
 
 # Directories
 ROOT_DIR = pathlib.Path(__file__).parents[2]
@@ -69,14 +71,14 @@ DB_RESET_TOKEN = os.getenv("DB_RESET_TOKEN", "default").strip()
 # DB COLLECTIONS
 DB_COLLECTION_ACTIVITY = DBCollection(name="activity")
 
-# DB Configs
-DB_NAME_JFT = DB(
-    name=f"{DB_CORE}-activity",
+# DB dataclass instances
+DB_ACTIVITY = DB(
+    name=DB_NAME_ACTIVITY,
     collections=[DB_COLLECTION_ACTIVITY]
 )
 
 # DB Mapping
-DB_ALL = [DB_NAME_JFT]
+DB_ALL = [DB_ACTIVITY]
 
 # Cache Constants
-CACHE_KEY_ACTIVITY = "activity:all"
+CACHE_KEY_ACTIVITY = "activity:"

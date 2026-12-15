@@ -142,7 +142,7 @@ class MongoClient(DatabaseClient):
                    table: str,
                    query: dict,
                    projection: dict = None) -> list:
-        """Retrieve records from the database."""
+        """ Retrieve records from the database. """
 
         cursor = self._db_client[db_name][table].find(query, projection)
         results = await cursor.to_list()
@@ -166,11 +166,28 @@ class MongoClient(DatabaseClient):
                      table: str,
                      data: dict,
                      query: dict) -> tuple:
-        """Update records in the database."""
+        """ Update a single record in the database. """
 
-        result = await self._db_client[db_name][table].update_many(query, {"$set": data})
+        result = await self._db_client[db_name][table].update_one(query, {"$set": data})
 
         return result, result.matched_count
+
+    async def find_one_and_update(self,
+                                  db_name: str,
+                                  table: str,
+                                  data: dict,
+                                  query: dict) -> dict:
+        """ Atomically update one record and return the updated document.
+            Returns None if no record matches the query.
+        """
+
+        result = await self._db_client[db_name][table].find_one_and_update(
+            query,
+            {"$set": data},
+            return_document=ReturnDocument.AFTER
+        )
+
+        return self._convert_object_id(result)
 
     async def delete(self,
                      db_name: str,
@@ -186,7 +203,7 @@ class MongoClient(DatabaseClient):
                          db_name: str,
                          table: str,
                          query: dict) -> tuple:
-        """Delete records from the database."""
+        """Delete a single record from the database."""
 
         result = await self._db_client[db_name][table].delete_one(query)
 

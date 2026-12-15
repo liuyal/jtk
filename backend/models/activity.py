@@ -32,9 +32,11 @@ class ActivityBase(TimeRangeMixin):
     title: str
     event: str | None = None
     date: str = Field(pattern=DATE_PATTERN)
+    created_at: int | None = Field(default=None, gt=0)
+    updated_at: int | None = Field(default=None, gt=0)
     distance: float = Field(gt=0)
     elevation_gain: float | None = None
-    duration: float | None = Field(default=None, ge=0)
+    duration: float | None = Field(default=None, gt=0)
     model_config = ConfigDict(extra="forbid")
 
 
@@ -42,6 +44,12 @@ class Activity(ActivityBase):
     """Activity model with an ID field for database representation."""
     id: str = Field(alias="_id")
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class ActivityList(BaseModel):
+    """Response model for a list of activities with a count."""
+    count: int
+    activities: list[Activity]
 
 
 class ActivityCreate(ActivityBase):
@@ -54,7 +62,9 @@ class ActivityUpdate(TimeRangeMixin):
     title: str | None = None
     event: str | None = None
     date: str | None = Field(default=None, pattern=DATE_PATTERN)
+    created_at: int | None = Field(default=None, gt=0)
+    updated_at: int | None = Field(default=None, gt=0)
     distance: float | None = Field(default=None, gt=0)
-    elevation_gain: float | None = None
-    duration: float | None = Field(default=None, ge=0)
+    elevation_gain: float | None = Field(default=None, ge=0)
+    duration: float | None = Field(default=None, gt=0)
     model_config = ConfigDict(extra="forbid")

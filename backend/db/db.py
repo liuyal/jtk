@@ -102,8 +102,12 @@ class DatabaseClient(ABC):
         """Retrieve records from the database."""
 
     @abstractmethod
-    def update(self, db_name: str, table: str, query: dict, data: dict):
+    def update(self, db_name: str, table: str, data: dict, query: dict):
         """Update records in the database."""
+
+    @abstractmethod
+    def find_one_and_update(self, db_name: str, table: str, data: dict, query: dict):
+        """Atomically update a record and return the updated record."""
 
     @abstractmethod
     def delete(self, db_name: str, table: str, query: dict):

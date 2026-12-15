@@ -37,7 +37,7 @@ def configure_logging(file_path: pathlib.Path,
     return str(TMP_DIR / file_path.name)
 
 
-def get_current_utc_time():
+def utc_time():
     """Get the current UTC time as an ISO formatted string."""
 
     current_utc_iso = datetime.now(timezone.utc).replace(microsecond=0)

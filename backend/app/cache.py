@@ -9,6 +9,11 @@
 
 from cachetools import TTLCache
 
+from backend.app.app_def import (
+    CACHE_MAX_SIZE,
+    CACHE_TTL_SECONDS
+)
+
 # ---------------------------------------------------------------------------
 # Cache configuration
 # ---------------------------------------------------------------------------
@@ -18,43 +23,38 @@ from cachetools import TTLCache
 # Cache keys used across the application
 # ---------------------------------------------------------------------------
 
-_cache: TTLCache = TTLCache(maxsize=256, ttl=60)
+CACHE: TTLCache = TTLCache(maxsize=CACHE_MAX_SIZE, ttl=CACHE_TTL_SECONDS)
 
 
 def cache_get(key: str):
     """Return cached value for key, or None if missing / expired."""
 
-    return _cache.get(key)
+    return CACHE.get(key)
 
 
 def cache_set(key: str, value) -> None:
     """Store value in cache under key."""
 
-    _cache[key] = value
+    CACHE[key] = value
 
 
 def cache_invalidate(*keys: str) -> None:
     """Remove one or more specific keys from the cache."""
 
     for key in keys:
-        _cache.pop(key, None)
+        CACHE.pop(key, None)
 
 
-def cache_invalidate_prefix(prefix: str | None = None) -> None:
+def cache_invalidate_prefix(prefix: str) -> None:
     """Remove all cache entries whose key starts with prefix."""
 
-    for key in list(_cache.keys()):
-        if prefix and key.startswith(prefix):
+    for key in list(CACHE.keys()):
+        if key.startswith(prefix):
             # If prefix provided and key matches, invalidate it
-            _cache.pop(key, None)
-
-        else:
-            # If no prefix provided, invalidate all entries
-            _cache.pop(key, None)
+            CACHE.pop(key, None)
 
 
 def cache_clear_all() -> None:
     """Remove all entries from the cache."""
 
-    _cache.clear()
-
+    CACHE.clear()
