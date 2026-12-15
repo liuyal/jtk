@@ -11,12 +11,12 @@ import logging
 
 from fastapi import (
     APIRouter,
+    HTTPException,
     Request,
     status,
     Response
 )
 from fastapi.responses import RedirectResponse
-from starlette.responses import JSONResponse
 
 from backend.app.app_def import (
     API_VERSION,
@@ -51,7 +51,6 @@ async def root(request: Request):
 
     logger.info(f"ROOT ENDPOINT")
     logger.debug("ROOT ENDPOINT DEBUG")
-
     # TODO add service status info
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -63,7 +62,6 @@ async def root_api(request: Request):
 
     logger.debug(f"/api/{API_VERSION} path redirecting to docs pages")
     base_url = f"{request.url.scheme}://{request.url.netloc}"
-
     return RedirectResponse(url=f"{base_url}/api/{API_VERSION}/docs")
 
 
@@ -76,9 +74,9 @@ async def reset_database(request: Request,
     """ Root endpoint to reset server database. """
 
     if db_reset_token != DB_RESET_TOKEN:
-        return JSONResponse(
+        raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content={"error": f"Invalid token for db reset"}
+            detail=f"Invalid token for db reset"
         )
 
     db = request.app.state.mdb
@@ -89,7 +87,7 @@ async def reset_database(request: Request,
     # Call the configure function with the clean_db parameter to reset the database
     await db.configure(clean_db=db_target_list)
 
-    # Clear all in-memory caches so stale data is never served after a reset
+    # Clear all in-memory caches
     cache_clear_all()
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
