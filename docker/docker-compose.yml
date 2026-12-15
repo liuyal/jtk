@@ -1,34 +1,34 @@
 services:
-
 #  jft-frontend-app:
 #    build:
 #      context: ..
-#      dockerfile: docker/Dockerfile_frontend
+#      dockerfile: docker/dockerfile_frontend
 #    image: jft-frontend-app:latest
 #    container_name: jft-frontend-app
 #    restart: unless-stopped
+#    ports:
+#      - "443:443"
 #    depends_on:
 #      - jft-backend-app
-#    ports:
-#      - "80:80"
-#      - "443:443"
 
-#  jft-backend-app:
-#    build:
-#      context: ./.build/alpine
-#      dockerfile: dockerfile_alpine
-#    image: jft-backend-app:latest
-#    container_name: jft-backend-app
-#    restart: unless-stopped
-#    environment:
-#      - PYTHONPATH=/home:/home/app:/home/app/backend
-#    depends_on:
-#      - jft-mongodb-app
-#    ports:
-#      - "5000:5000"
-#    volumes:
-#      - ../:/home/app
-#      - ./main.py:/home/main.py:ro
+  jft-backend-app:
+    build:
+      context: ./.build/alpine
+      dockerfile: dockerfile_alpine
+    image: jft-backend-app:latest
+    container_name: jft-backend-app
+    restart: unless-stopped
+    environment:
+      - PYTHONPATH=/home:/home/app:/home/app/backend
+      - MONGODB_HOST=jft-mongodb-app
+
+    ports:
+      - "5000:5000"
+    volumes:
+      - ../:/home/app
+      - ./main.py:/home/main.py:ro
+    depends_on:
+      - jft-mongodb-app
 
   jft-mongodb-app:
     build:
@@ -38,7 +38,7 @@ services:
     container_name: jft-mongodb-app
     restart: unless-stopped
     mem_limit: 1g
-    command: ["mongod", "--wiredTigerCacheSizeGB", "0.5"]
+    command: [ "mongod", "--wiredTigerCacheSizeGB", "0.5" ]
     ports:
       - "27017:27017"
     volumes:

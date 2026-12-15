@@ -39,28 +39,12 @@ from backend.models.activity import (
     ActivityUpdate
 )
 
-UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-
 router = APIRouter()
 
 logger = logging.getLogger(__name__)
 
+UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 ActivityId = Annotated[str, Path(pattern=UUID_PATTERN)]
-
-
-def _item_cache_key(activity_id: str) -> str:
-    """ Build the cache key for a single activity """
-
-    return f"{CACHE_KEY_ACTIVITY}:{activity_id}"
-
-
-def _not_found(activity_id: str) -> HTTPException:
-    """ Build the 404 exception for a missing activity """
-
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"activity_id: {activity_id} not found"
-    )
 
 
 @router.get(f"/api/{API_VERSION}/activities",
@@ -89,7 +73,7 @@ async def get_all_activities(request: Request):
 async def get_activity_by_id(request: Request, activity_id: ActivityId):
     """ Get activity by id from database """
 
-    cached_activity = cache_get(_item_cache_key(activity_id))
+    cached_activity = cache_get(f"{CACHE_KEY_ACTIVITY}:{activity_id}")
 
     if cached_activity is not None:
         return cached_activity
@@ -103,10 +87,13 @@ async def get_activity_by_id(request: Request, activity_id: ActivityId):
     )
 
     if activity is None:
-        raise _not_found(activity_id)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"activity_id: {activity_id} not found"
+        )
 
     # Update cache
-    cache_set(_item_cache_key(activity_id), activity)
+    cache_set(f"{CACHE_KEY_ACTIVITY}:{activity_id}", activity)
 
     return activity
 
@@ -177,7 +164,10 @@ async def update_activity(request: Request,
         )
 
         if existing is None:
-            raise _not_found(activity_id)
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"activity_id: {activity_id} not found"
+            )
 
         start = update_data.get("start_time", existing.get("start_time"))
         end = update_data.get("end_time", existing.get("end_time"))
@@ -206,10 +196,13 @@ async def update_activity(request: Request,
                 status_code=status.HTTP_409_CONFLICT,
                 detail="activity was modified concurrently, retry"
             )
-        raise _not_found(activity_id)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"activity_id: {activity_id} not found"
+        )
 
     # Invalidate stale cache entries; they are repopulated on next read
-    cache_invalidate(_item_cache_key(activity_id))
+    cache_invalidate(f"{CACHE_KEY_ACTIVITY}:{activity_id}")
 
     return updated_activity
 
@@ -233,9 +226,12 @@ async def delete_activity(request: Request, activity_id: ActivityId):
 
     # If no records were deleted, raise a 404 Not Found exception
     if deleted_count == 0:
-        raise _not_found(activity_id)
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"activity_id: {activity_id} not found"
+        )
 
     # Invalidate all activity related cache entries
-    cache_invalidate(_item_cache_key(activity_id))
+    cache_invalidate(f"{CACHE_KEY_ACTIVITY}:{activity_id}")
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
