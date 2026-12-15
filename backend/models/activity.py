@@ -32,8 +32,8 @@ class ActivityBase(TimeRangeMixin):
     title: str
     event: str | None = None
     date: str = Field(pattern=DATE_PATTERN)
-    created_at: int | None = Field(default=None, gt=0)
-    updated_at: int | None = Field(default=None, gt=0)
+    created_at: str | None = None
+    updated_at: str | None = None
     distance: float = Field(gt=0)
     elevation_gain: float | None = None
     duration: float | None = Field(default=None, gt=0)
@@ -62,8 +62,8 @@ class ActivityUpdate(TimeRangeMixin):
     title: str | None = None
     event: str | None = None
     date: str | None = Field(default=None, pattern=DATE_PATTERN)
-    created_at: int | None = Field(default=None, gt=0)
-    updated_at: int | None = Field(default=None, gt=0)
+    created_at: str | None = None
+    updated_at: str | None = None
     distance: float | None = Field(default=None, gt=0)
     elevation_gain: float | None = Field(default=None, ge=0)
     duration: float | None = Field(default=None, gt=0)

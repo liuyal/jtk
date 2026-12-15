@@ -19,7 +19,6 @@ from fastapi import (
     Response,
     status
 )
-from starlette.responses import JSONResponse
 
 from backend.app.app_def import (
     API_VERSION,
@@ -80,13 +79,7 @@ async def get_all_activities(request: Request):
         {}
     )
 
-    return JSONResponse(
-        status_code=status.HTTP_200_OK,
-        content={
-            "count": len(activities),
-            "activities": activities
-        }
-    )
+    return {"count": len(activities), "activities": activities}
 
 
 @router.get(f"/api/{API_VERSION}/activities/{{activity_id}}",
@@ -99,10 +92,7 @@ async def get_activity_by_id(request: Request, activity_id: ActivityId):
     cached_activity = cache_get(_item_cache_key(activity_id))
 
     if cached_activity is not None:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content=cached_activity
-        )
+        return cached_activity
 
     db = request.app.state.mdb
 
@@ -118,10 +108,7 @@ async def get_activity_by_id(request: Request, activity_id: ActivityId):
     # Update cache
     cache_set(_item_cache_key(activity_id), activity)
 
-    return JSONResponse(
-        status_code=status.HTTP_200_OK,
-        content=activity
-    )
+    return activity
 
 
 @router.post(f"/api/{API_VERSION}/activities",
@@ -131,7 +118,7 @@ async def get_activity_by_id(request: Request, activity_id: ActivityId):
 async def create_activity(request: Request, activity: ActivityCreate):
     """Endpoint to create activity"""
 
-    current_time = str(utc_time())
+    current_time = utc_time()
 
     db = request.app.state.mdb
 
@@ -149,10 +136,7 @@ async def create_activity(request: Request, activity: ActivityCreate):
         insert_data
     )
 
-    return JSONResponse(
-        status_code=status.HTTP_201_CREATED,
-        content=insert_data
-    )
+    return insert_data
 
 
 @router.patch(f"/api/{API_VERSION}/activities/{{activity_id}}",
@@ -175,7 +159,7 @@ async def update_activity(request: Request,
         )
 
     # Set the updated_at field to current UTC time
-    update_data["updated_at"] = str(utc_time())
+    update_data["updated_at"] = utc_time()
 
     # Get the database client from the request state
     db = request.app.state.mdb
@@ -227,10 +211,7 @@ async def update_activity(request: Request,
     # Invalidate stale cache entries; they are repopulated on next read
     cache_invalidate(_item_cache_key(activity_id))
 
-    return JSONResponse(
-        status_code=status.HTTP_200_OK,
-        content=updated_activity
-    )
+    return updated_activity
 
 
 @router.delete(f"/api/{API_VERSION}/activities/{{activity_id}}",
