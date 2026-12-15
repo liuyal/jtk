@@ -57,7 +57,7 @@ def _item_cache_key(activity_id: str) -> str:
 def _not_found(activity_id: str) -> HTTPException:
     """ Build the 404 exception for a missing activity """
 
-    return HTTPException(
+    raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail=f"activity_id: {activity_id} not found"
     )
