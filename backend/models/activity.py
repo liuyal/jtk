@@ -28,14 +28,16 @@ class TimeRangeMixin(BaseModel):
 
 class ActivityBase(TimeRangeMixin):
     """Base model for activity with common fields."""
-    type: str
+    workout_type: str
     title: str
     event: str | None = None
     date: str = Field(pattern=DATE_PATTERN)
     created_at: str | None = None
     updated_at: str | None = None
     distance: float = Field(gt=0)
+    distance_unit: str = Field(default="km", pattern=r"^(km|mi)$")
     elevation_gain: float | None = None
+    elevation_gain_unit: str | None = Field(default=None, pattern=r"^(m|ft)$")
     duration: float | None = Field(default=None, gt=0)
     model_config = ConfigDict(extra="forbid")
 
@@ -58,13 +60,15 @@ class ActivityCreate(ActivityBase):
 
 class ActivityUpdate(TimeRangeMixin):
     """Request body for updating an activity."""
-    type: str | None = None
+    workout_type: str | None = None
     title: str | None = None
     event: str | None = None
     date: str | None = Field(default=None, pattern=DATE_PATTERN)
     created_at: str | None = None
     updated_at: str | None = None
     distance: float | None = Field(default=None, gt=0)
+    distance_unit: str | None = Field(default=None, pattern=r"^(km|mi)$")
     elevation_gain: float | None = Field(default=None, ge=0)
+    elevation_gain_unit: str | None = Field(default=None, pattern=r"^(m|ft)$")
     duration: float | None = Field(default=None, gt=0)
     model_config = ConfigDict(extra="forbid")

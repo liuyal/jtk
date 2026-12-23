@@ -1,6 +1,7 @@
 import csv
 import datetime
 import json
+import os
 import pathlib
 import re
 
@@ -9,64 +10,85 @@ import pandas as pd
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}$")
 
 
+def load_sheet_info(env_path=None):
+    """ Read SHEET_ID and SHEET_GID from the environment or a .env file. """
+
+    sheet_id = None
+    sheet_gid = None
+
+    if os.environ.get("SHEET_ID") and os.environ.get("SHEET_GID"):
+        return os.environ["SHEET_ID"], os.environ["SHEET_GID"]
+
+    env_path = pathlib.Path(env_path) if env_path else pathlib.Path(__file__).parent.parent / "env" / ".env"
+    if env_path.is_file():
+        for line in env_path.read_text(encoding="utf-8-sig").splitlines():
+            key, sep, value = line.strip().partition("=")
+            if sep and key.strip() == "SHEET_ID":
+                sheet_id = value.strip().strip("\"'")
+            if sep and key.strip() == "SHEET_GID":
+                sheet_gid = value.strip().strip("\"'")
+
+        if sheet_id and sheet_gid:
+            return sheet_id, sheet_gid
+
+    raise RuntimeError(f"SHEET_ID and SHEET_GID not found in environment or {env_path}")
+
+
 def load_entries(path):
-    """ Every date up to today gets an entry;
-        days without a value are type "None", distance 0.
+    """ Every date from Jan 1 up to today gets at least one entry;
+        days without a log row are type None, distance 0.
     """
 
     with open(path, newline="", encoding="utf-8") as f:
         # skip header row
         rows = list(csv.reader(f))[1:]
 
-    def is_date_row(row):
-        return any(DATE_RE.match(c.strip()) for c in row[:7])
-
-    def cells(row):
-        # drop "Unnamed" columns, pad short rows
-        return (row + [""] * 7)[:7]
-
-    today = datetime.date.today().isoformat()
-    entries = []
-    for i, row in enumerate(rows):
-        if not is_date_row(row):
+    today = datetime.date.today()
+    by_date = {}
+    for row in rows:
+        row = (row + [""] * 5)[:5]
+        date, event, workout_type, distance, unit = (c.strip() for c in row)
+        if not DATE_RE.match(date) or date > today.isoformat():
             continue
 
-        # future weeks have no type/distance rows
-        has_values = i + 2 < len(rows) and not is_date_row(rows[i + 1])
-        event = cells(rows[i + 1]) if has_values else [""] * 7
-        types = cells(rows[i + 2]) if has_values else [""] * 7
-        distances = cells(rows[i + 3]) if has_values else [""] * 7
+        try:
+            distance = float(distance)
 
-        for date, event, kind, distance in zip(cells(row), event, types, distances):
-            date, event, kind = date.strip(), event.strip(), kind.strip()
-            if not DATE_RE.match(date) or date > today:
-                continue
+        except ValueError:
+            distance = 0.0
 
-            try:
-                distance = float(distance)
+        by_date.setdefault(date, []).append(
+            {
+                "date": date,
+                "workout_type": workout_type or None,
+                "event": event,
+                "distance": distance,
+                "unit": unit.lower() or "km"
+            }
+        )
 
-            except ValueError:
-                distance = 0
-
-            if kind and len(kind) < 1:
-                kind, distance = None, 0.0
-
-            entries.append(
+    entries = []
+    if by_date:
+        day = datetime.date.fromisoformat(min(by_date))
+        while day <= today:
+            date = day.isoformat()
+            entries.extend(by_date.get(date) or [
                 {
                     "date": date,
-                    "type": kind,
-                    "event": event,
-                    "distance": distance
+                    "workout_type": None,
+                    "event": "",
+                    "distance": 0.0,
+                    "unit": "km"
                 }
-            )
+            ])
+            day += datetime.timedelta(days=1)
 
     return entries
 
 
 if __name__ == "__main__":
-    # headers=0 stops Google from dropping cells that don't match the inferred column type
-    sheet_id = "1qcspy9EQAGwQDfUGo77IfbkKo8W2R-WHSDuZZhTwaW0"
-    sheet_name = "2026"
+    sheet_name = "2026-LOG"
+    sheet_id, _ = load_sheet_info()
     url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}&headers=0"
 
     # Load the Google Sheet as a CSV and process it
