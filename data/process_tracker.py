@@ -87,29 +87,37 @@ def load_entries(path):
 
 
 if __name__ == "__main__":
-    sheet_name = "2026-LOG"
+    sheets = ["2026-LOG"]
     sheet_id, _ = load_sheet_info()
-    url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}&headers=0"
 
-    # Load the Google Sheet as a CSV and process it
-    df = pd.read_csv(url, header=None, dtype=str, keep_default_na=False)
+    for sheet_name in sheets:
+        # Load the Google Sheet as a CSV and process it
+        url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}&headers=0"
+        df = pd.read_csv(url, header=None, dtype=str, keep_default_na=False)
 
-    # Save to a local CSV file
-    output_path = pathlib.Path(__file__).parent / "output"
-    output_path.mkdir(parents=True, exist_ok=True)
-    csv_path = output_path / f"{sheet_name}_tracker.csv"
-    df.to_csv(csv_path, index=False, header=False)
+        # Save to a local CSV file
+        output_path = pathlib.Path(__file__).parent / "output"
+        output_path.mkdir(parents=True, exist_ok=True)
+        csv_path = output_path / f"{sheet_name}_tracker.csv"
+        df.to_csv(csv_path, index=False, header=False)
 
-    rows = load_entries(csv_path)
+        rows = load_entries(csv_path)
 
-    [print(i) for i in rows]
-    print("DAYS", len(rows))
-    run_total = sum([i.get("distance", 0) for i in rows if i.get("type", "") != "BIKE"])
-    print("RUN:", run_total)
-    bike_total = sum([i.get("distance", 0) for i in rows if i.get("type", "") == "BIKE"])
-    print("BIKE:", bike_total)
-    print("TOTAL:", run_total + bike_total)
+        run_total = sum([i.get("distance", 0) for i in rows if i.get("workout_type", "") != "BIKE"])
+        run_sessions = len([i for i in rows if i.get("workout_type", "") != "BIKE"])
+        print("Total RUN Distance:", run_total)
+        print("Total RUN Sessions:", run_sessions)
+        print("Average RUN Distance:", round(run_total / run_sessions, 2) if run_sessions > 0 else 0)
 
-    dst = output_path / f"{sheet_name}_tracker.json"
-    with open(dst, "w", encoding="utf-8") as f:
-        f.write(json.dumps(rows, indent=2))
+        bike_total = sum([i.get("distance", 0) for i in rows if i.get("workout_type", "") == "BIKE"])
+        bike_sessions = len([i for i in rows if i.get("workout_type", "") == "BIKE"])
+        print("Total BIKE Distance:", bike_total)
+        print("Total BIKE Sessions:", bike_sessions)
+        print("Average BIKE Distance:", round(bike_total / bike_sessions, 2) if bike_sessions > 0 else 0)
+
+        print("Total Distance:", run_total + bike_total)
+        print("Total Sessions:", len(rows))
+
+        dst = output_path / f"{sheet_name}_tracker.json"
+        with open(dst, "w", encoding="utf-8") as f:
+            f.write(json.dumps(rows, indent=2))
