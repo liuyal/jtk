@@ -111,7 +111,7 @@ async def create_activity(request: Request, activity: ActivityCreate):
 
     # Prepare insert data with generated _id and timestamps
     insert_data = {
-        **activity.model_dump(exclude_none=True),
+        **activity.model_dump(exclude_none=True, mode="json"),
         "_id": str(uuid.uuid4()),
         "created_at": current_time,
         "updated_at": current_time
@@ -136,7 +136,11 @@ async def update_activity(request: Request,
     """Endpoint to update activity"""
 
     # Prepare request data, excluding None values
-    update_data = activity_update_model.model_dump(exclude_unset=True, exclude_none=True)
+    update_data = activity_update_model.model_dump(
+        exclude_unset=True,
+        exclude_none=True,
+        mode="json"
+    )
 
     # Reject requests with no fields to update
     if not update_data:

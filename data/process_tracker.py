@@ -14,10 +14,9 @@ def load_sheet_info(env_path=None):
     """ Read SHEET_ID and SHEET_GID from the environment or a .env file. """
 
     sheet_id = None
-    sheet_gid = None
 
-    if os.environ.get("SHEET_ID") and os.environ.get("SHEET_GID"):
-        return os.environ["SHEET_ID"], os.environ["SHEET_GID"]
+    if os.environ.get("SHEET_ID"):
+        return os.environ["SHEET_ID"]
 
     env_path = pathlib.Path(env_path) if env_path else pathlib.Path(__file__).parent.parent / "env" / ".env"
     if env_path.is_file():
@@ -25,13 +24,11 @@ def load_sheet_info(env_path=None):
             key, sep, value = line.strip().partition("=")
             if sep and key.strip() == "SHEET_ID":
                 sheet_id = value.strip().strip("\"'")
-            if sep and key.strip() == "SHEET_GID":
-                sheet_gid = value.strip().strip("\"'")
 
-        if sheet_id and sheet_gid:
-            return sheet_id, sheet_gid
+        if sheet_id:
+            return sheet_id
 
-    raise RuntimeError(f"SHEET_ID and SHEET_GID not found in environment or {env_path}")
+    raise RuntimeError(f"SHEET_ID not found in environment or {env_path}")
 
 
 def load_entries(path):
@@ -44,55 +41,52 @@ def load_entries(path):
         rows = list(csv.reader(f))[1:]
 
     today = datetime.date.today()
-    by_date = {}
-    for row in rows:
-        row = (row + [""] * 5)[:5]
-        date, event, workout_type, distance, unit = (c.strip() for c in row)
-        if not DATE_RE.match(date) or date > today.isoformat():
-            continue
-
-        try:
-            distance = float(distance)
-
-        except ValueError:
-            distance = 0.0
-
-        by_date.setdefault(date, []).append(
-            {
-                "date": date,
-                "workout_type": workout_type or None,
-                "event": event,
-                "distance": distance,
-                "unit": unit.lower() or "km"
-            }
-        )
-
     entries = []
-    if by_date:
-        day = datetime.date.fromisoformat(min(by_date))
-        while day <= today:
-            date = day.isoformat()
-            entries.extend(by_date.get(date) or [
-                {
-                    "date": date,
-                    "workout_type": None,
-                    "event": "",
-                    "distance": 0.0,
-                    "unit": "km"
-                }
-            ])
-            day += datetime.timedelta(days=1)
+    for row in rows:
+
+        date_str = row[0].strip()
+        event_type = row[1].strip().upper()
+        event_name = row[2].strip()
+        workout_type = row[3].strip().upper()
+        distance = row[4].strip()
+        distance_unit = row[5].strip()
+        labels = row[6].strip().split(",")
+        note = row[7].strip()
+        lookup_key = row[8].strip()
+        calendar_display = row[9].strip()
+
+        date = datetime.datetime.strptime(date_str, "%Y-%m-%d").date()
+        distance = float(distance)
+
+        entry = {
+            "date": date.isoformat(),
+            "event_type": event_type,
+            "event_name": event_name,
+            "workout_type": workout_type,
+            "distance": distance,
+            "distance_unit": distance_unit,
+            "labels": labels,
+            "note": note,
+            "lookup_key": lookup_key,
+            "calendar_display": calendar_display
+        }
+
+        entries.append(entry)
 
     return entries
 
 
 if __name__ == "__main__":
-    sheets = ["2026-LOG"]
-    sheet_id, _ = load_sheet_info()
+    sheets = {
+        "2026-LOG": 1700259451,
+        "2027-LOG": 257735092
+    }
 
-    for sheet_name in sheets:
+    sheet_id = load_sheet_info()
+    for sheet_name, sheet_gid in sheets.items():
+        print("+++ Processing sheet:", sheet_name, "+++")
         # Load the Google Sheet as a CSV and process it
-        url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}&headers=0"
+        url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={sheet_gid}"
         df = pd.read_csv(url, header=None, dtype=str, keep_default_na=False)
 
         # Save to a local CSV file
