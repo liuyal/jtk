@@ -216,7 +216,7 @@ describe('Dashboard', () => {
         deposit: null,
       }));
       const element = await openTable({ ...editable, load: () => of([...many]) });
-      const page = () => element.querySelector('.pagination-pages-btn.active')!.textContent;
+      const page = () => element.querySelector('.pagination-pages-btn.active')!.textContent!.trim();
 
       await click(element, '.pagination-pages-btn', '2');
       await click(element, 'app-row-menu .menu button', 'Edit');
