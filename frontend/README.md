@@ -2,15 +2,19 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.1.
 
+## Dashboard
+
+One dashboard view shows any type of data described by a config in `src/app/datasets/`. Activities is the first. See [agent.md](../agent.md) for the structure and how to add another.
+
 ## Development server
 
-To start a local development server, run:
+The backend has to be running on port 5000 (set in `src/environments/environment.ts`). Then run:
 
 ```bash
-ng serve
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open `http://localhost:4200/`. The application reloads whenever you modify any of the source files.
 
 ## Code scaffolding
 

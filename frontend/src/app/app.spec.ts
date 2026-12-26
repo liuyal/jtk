@@ -1,23 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { DATASETS } from './datasets';
 
 describe('App', () => {
-  beforeEach(async () => {
+  it('links every dataset in the navbar', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter([])],
     }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render title', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, frontend');
+
+    const links = [...fixture.nativeElement.querySelectorAll('nav a')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toEqual(expect.arrayContaining(DATASETS.map(({ id }) => `/${id}`)));
   });
 });

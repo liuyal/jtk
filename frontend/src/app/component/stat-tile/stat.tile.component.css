@@ -1,0 +1,30 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 10px 15px;
+}
+
+strong {
+  font-family: var(--mono);
+  font-size: 20px;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.change {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.change.good {
+  color: var(--good);
+}
+
+.change.bad {
+  color: var(--bad);
+}

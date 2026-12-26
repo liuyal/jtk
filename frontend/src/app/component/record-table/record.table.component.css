@@ -1,0 +1,123 @@
+:host {
+  display: block;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.controls input {
+  width: 240px;
+  height: 30px;
+  margin: 0;
+  border-radius: 4px;
+}
+
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.controls select {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 4px 32px 4px 9px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+/* Fixed layout gives every column the same width */
+table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 850px;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th,
+td {
+  padding: 0 16px;
+  text-align: left;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+th {
+  height: 40px;
+  border-bottom-color: var(--line);
+}
+
+th button {
+  all: unset;
+  cursor: pointer;
+  font-size: var(--table-head-font-size);
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+th button:hover,
+th[aria-sort] button {
+  color: var(--text);
+}
+
+th button:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+td {
+  height: 42px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+td:first-child {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.right {
+  text-align: right;
+}
+
+td.right {
+  font-family: var(--mono);
+}
+
+tbody tr:hover td {
+  background: var(--bg-hover);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1px solid var(--badge);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--badge) 15%, transparent);
+  color: var(--badge);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+}

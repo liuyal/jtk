@@ -1,0 +1,280 @@
+<div class="dashboard">
+  @if (records() === null) {
+    @if (failed()) {
+      <app-error-state [message]="'Could not load ' + dataset().noun.many">
+        <button type="button" class="btn" [disabled]="loading()" (click)="load()">Try again</button>
+      </app-error-state>
+    } @else {
+      <app-loader></app-loader>
+    }
+  } @else if (records()!.length === 0) {
+    <app-empty-state [message]="'No ' + dataset().noun.many + ' yet'"></app-empty-state>
+  } @else {
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="View">
+        <button
+          type="button"
+          class="btn btn-small"
+          [class.active]="tab() === 'overview'"
+          [attr.aria-pressed]="tab() === 'overview'"
+          (click)="tab.set('overview')"
+        >
+          Overview
+        </button>
+        <button
+          type="button"
+          class="btn btn-small"
+          [class.active]="tab() === 'records'"
+          [attr.aria-pressed]="tab() === 'records'"
+          (click)="tab.set('records')"
+        >
+          All {{ dataset().noun.many }}
+        </button>
+      </div>
+
+      @if (range().from <= range().to) {
+        <span class="eyebrow"> {{ formatDate(range().from) }} - {{ formatDate(range().to) }} </span>
+      }
+      @if (failed()) {
+        <span class="stale" role="alert">Refresh failed, showing earlier data</span>
+      }
+
+      <div class="actions">
+        <label class="field">
+          Show
+          <select (change)="setMeasure($any($event.target).value)">
+            @for (option of measures(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === measure().id">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-small"
+          title="Refresh data"
+          aria-label="Refresh data"
+          [disabled]="loading()"
+          (click)="load()"
+        >
+          <i class="fa-solid fa-rotate-right" [class.fa-spin]="loading()" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="section filters">
+      <label class="field">
+        Period
+        <select (change)="setPreset($any($event.target).value)">
+          @for (option of presets; track option.id) {
+            <option [value]="option.id" [selected]="option.id === preset()">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (preset() === 'custom') {
+        <input
+          type="date"
+          aria-label="From"
+          [value]="pickedRange().from"
+          (change)="setCustom({ from: $any($event.target).value })"
+        />
+        <input
+          type="date"
+          aria-label="To"
+          [value]="pickedRange().to"
+          (change)="setCustom({ to: $any($event.target).value })"
+        />
+      }
+      @for (filter of filters(); track filter.dimension.id) {
+        <app-filter-select
+          [label]="filter.dimension.label"
+          [options]="filter.options"
+          [selected]="selection()[filter.dimension.id] ?? []"
+          (selectedChange)="setFilter(filter.dimension.id, $event)"
+        ></app-filter-select>
+      }
+      @if (isFiltered()) {
+        <button type="button" class="btn btn-small" (click)="resetFilters()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          Reset
+        </button>
+      }
+    </div>
+
+    @if (tab() === 'records') {
+      <app-record-table
+        [rows]="tableRows()"
+        [columns]="dataset().columns"
+        [colorOf]="colorOf()"
+      ></app-record-table>
+    } @else {
+      @if (visible().length === 0) {
+        <app-empty-state [message]="'No ' + dataset().noun.many + ' match these filters'">
+        </app-empty-state>
+      } @else {
+        <div class="tiles">
+          <app-stat-tile
+            [label]="measure().id === countId ? measure().label : 'Total ' + measure().label"
+            [value]="total().value"
+            [change]="total().change"
+            [changeNote]="total().changeNote"
+            [higherIsBetter]="measure().higherIsBetter"
+          ></app-stat-tile>
+          @for (tile of averageTiles(); track tile.label) {
+            <app-stat-tile
+              [label]="tile.label"
+              [value]="tile.value"
+              [note]="tile.note"
+              [change]="tile.change"
+              [changeNote]="tile.changeNote"
+              [higherIsBetter]="measure().higherIsBetter"
+            ></app-stat-tile>
+          }
+          @if (measure().id !== countId) {
+            <app-stat-tile
+              [label]="'Average per ' + dataset().noun.one"
+              [value]="total().perRecord"
+              [note]="'over ' + visible().length + ' ' + dataset().noun.many"
+            ></app-stat-tile>
+          }
+          <app-stat-tile
+            label="Active days"
+            [value]="activity().share"
+            [note]="activity().note"
+          ></app-stat-tile>
+        </div>
+
+        <div class="grid">
+          <section class="section card wide">
+            <div class="section-head">
+              <h3>{{ measure().label }} trend</h3>
+              <div class="actions">
+                @if (groupings().length > 0) {
+                  <label class="field">
+                    Group by
+                    <select (change)="setGroup($any($event.target).value)">
+                      @for (option of groupings(); track option.id) {
+                        <option [value]="option.id" [selected]="option.id === group().id">
+                          {{ option.label }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
+                <div class="tabs" role="group" aria-label="Interval">
+                  @for (option of granularities; track option.id) {
+                    <button
+                      type="button"
+                      class="btn btn-small"
+                      [class.active]="granularity() === option.id"
+                      [attr.aria-pressed]="granularity() === option.id"
+                      (click)="granularity.set(option.id)"
+                    >
+                      {{ option.adverb }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <app-chart
+                [option]="trendChart()"
+                [label]="measure().label + ' per ' + granularity()"
+              ></app-chart>
+            </div>
+          </section>
+
+          @if (groupings().length > 0) {
+            <section class="section card">
+              <h3>By {{ group().label }}</h3>
+              <div class="card-body">
+                <app-chart
+                  [option]="breakdownChart()"
+                  [label]="measure().label + ' by ' + group().label"
+                ></app-chart>
+              </div>
+            </section>
+          }
+
+          <section class="section card">
+            <div class="section-head">
+              <h3>Year to date</h3>
+              <span class="hint">All years, ignores the period</span>
+            </div>
+            <div class="card-body">
+              <app-chart
+                [option]="cumulativeChart()"
+                [label]="'Running total of ' + measure().label + ' per year'"
+              ></app-chart>
+            </div>
+          </section>
+
+          <section class="section card calendar">
+            <div class="section-head">
+              <h3>Daily {{ measure().label }}</h3>
+              <span class="hint">
+                {{ formatDate(calendarRange().from) }} - {{ formatDate(calendarRange().to) }}
+              </span>
+            </div>
+            <div class="card-body">
+              <app-chart
+                [option]="calendarChart()"
+                [label]="measure().label + ' per day as a calendar'"
+              ></app-chart>
+            </div>
+          </section>
+
+          <section class="section card">
+            <h3>Average by weekday</h3>
+            <div class="card-body">
+              <app-chart
+                [option]="weekdayChart()"
+                [label]="'Average ' + measure().label + ' by weekday'"
+              ></app-chart>
+            </div>
+          </section>
+
+          <section class="section card">
+            <h3>Highlights</h3>
+            <ul class="card-body list">
+              @for (item of highlights(); track item.label) {
+                <li>
+                  <i class="fa-solid {{ item.icon }}" aria-hidden="true"></i>
+                  <div>
+                    {{ item.label }}
+                    <span class="hint">{{ item.note }}</span>
+                  </div>
+                  <strong>{{ item.value }}</strong>
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+
+      @if (upcoming().items.length > 0) {
+        <section class="section">
+          <h3>Upcoming</h3>
+          <ul class="list">
+            @for (item of upcoming().items; track $index) {
+              <li>
+                <i class="fa-solid fa-flag" aria-hidden="true"></i>
+                <div>
+                  {{ item.title }}
+                  <span class="hint">{{ item.date }}, {{ item.countdown }}</span>
+                </div>
+                <strong>{{ item.value }}</strong>
+              </li>
+            }
+          </ul>
+          @if (upcoming().more > 0) {
+            <span class="hint">and {{ upcoming().more }} more</span>
+          }
+        </section>
+      }
+    }
+  }
+</div>
