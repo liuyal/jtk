@@ -1,4 +1,5 @@
 import { inject } from '@angular/core';
+import { Observable, throwError } from 'rxjs';
 import { todayIso } from '../dashboard/dashboard.dates';
 import { DatasetConfig } from '../dashboard/dashboard.model';
 import { Activity, ActivityService, NewActivity } from '../services/activity.service';
@@ -15,12 +16,19 @@ function elevationMetres({ elevation_gain, elevation_gain_unit }: Activity): num
   return elevation_gain_unit === 'ft' ? elevation_gain * METRES_PER_FOOT : elevation_gain;
 }
 
+/** Same format as the imported activities, within the 100 characters the API allows */
+function defaultTitle(
+  activity: Pick<Activity, 'date' | 'event_type' | 'event_name' | 'workout_type'>,
+): string {
+  const { date, event_type, event_name, workout_type } = activity;
+  return [date, event_type, event_name, workout_type].filter(Boolean).join(' - ').slice(0, 100);
+}
+
 function toActivity(values: Record<string, string>): NewActivity {
   const { date, event_type, event_name, workout_type, distance_unit, note } = values;
   const { distance, labels, elevation_gain, elevation_gain_unit } = values;
   return {
-    // Same format as the imported activities, within the 100 characters the API allows
-    title: [date, event_type, event_name, workout_type].filter(Boolean).join(' - ').slice(0, 100),
+    title: defaultTitle({ date, event_type, event_name, workout_type }),
     date,
     event_type,
     event_name,
@@ -37,13 +45,40 @@ function toActivity(values: Record<string, string>): NewActivity {
   };
 }
 
+function toForm(activity: Activity): Record<string, string> {
+  const { date, event_type, event_name, workout_type, distance_unit, note } = activity;
+  return {
+    date,
+    event_type,
+    event_name,
+    workout_type,
+    distance: String(activity.distance),
+    distance_unit,
+    elevation_gain: activity.elevation_gain === null ? '' : String(activity.elevation_gain),
+    elevation_gain_unit: activity.elevation_gain_unit ?? '',
+    labels: activity.labels.filter(Boolean).join(', '),
+    note,
+  };
+}
+
+function update(activity: Activity, values: Record<string, string>): Observable<Activity> {
+  // The API ignores empty values, so it would keep the old gain without saying so
+  if (activity.elevation_gain !== null && !values['elevation_gain']) {
+    return throwError(() => new Error('Elevation gain cannot be removed. Enter 0 instead.'));
+  }
+  const { title, ...changes } = toActivity(values);
+  // Titles written by hand stay as they are
+  const isDefault = activity.title === defaultTitle(activity);
+  return inject(ActivityService).update(activity._id, isDefault ? { title, ...changes } : changes);
+}
+
 export const ACTIVITIES: DatasetConfig<Activity> = {
   id: 'activities',
   label: 'Activities',
   icon: 'fa-person-running',
   noun: { one: 'Activity', many: 'Activities' },
   load: () => inject(ActivityService).getAll(),
-  create: {
+  editing: {
     fields: [
       { id: 'date', label: 'Date', type: 'date', required: true, initial: () => todayIso() },
       { id: 'event_type', label: 'Type', type: 'select', options: ['TRAIN', 'RACE'] },
@@ -73,7 +108,10 @@ export const ACTIVITIES: DatasetConfig<Activity> = {
       },
       { id: 'note', label: 'Note', type: 'textarea', maxLength: 1000, wide: true },
     ],
-    save: (values) => inject(ActivityService).create(toActivity(values)),
+    toForm,
+    create: (values) => inject(ActivityService).create(toActivity(values)),
+    update,
+    remove: (activity) => inject(ActivityService).remove(activity._id),
   },
   date: (activity) => activity.date,
   title: (activity) =>

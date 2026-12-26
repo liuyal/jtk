@@ -40,15 +40,15 @@ export interface Column<T> {
   badge?: string;
 }
 
-/** An input in the popup that adds a record. */
+/** An input in the popup that adds or edits a record. */
 export interface FormField {
   id: string;
   label: string;
   type: 'date' | 'text' | 'number' | 'select' | 'textarea';
   required?: boolean;
-  /** Choices of a select. The first one is preselected. */
+  /** Choices of a select. The first one is preselected for a new record. */
   options?: string[];
-  /** Prefills an input. */
+  /** Prefills an input for a new record. */
   initial?: () => string;
   min?: number;
   maxLength?: number;
@@ -57,10 +57,14 @@ export interface FormField {
   wide?: boolean;
 }
 
-export interface CreateConfig {
+/** How records are changed. Form values are the trimmed texts by field id, empty when left blank. */
+export interface EditingConfig<T> {
   fields: FormField[];
-  /** Receives the trimmed text of every field by id, empty when left blank. */
-  save: (values: Record<string, string>) => Observable<unknown>;
+  /** The form values of an existing record. */
+  toForm: (record: T) => Record<string, string>;
+  create: (values: Record<string, string>) => Observable<unknown>;
+  update: (record: T, values: Record<string, string>) => Observable<unknown>;
+  remove: (record: T) => Observable<unknown>;
 }
 
 /** Everything the dashboard needs to know about one type of data. */
@@ -72,8 +76,8 @@ export interface DatasetConfig<T = any> {
   icon: string;
   noun: { one: string; many: string };
   load: () => Observable<T[]>;
-  /** Adds a button to create records. Leave out for data that is only imported. */
-  create?: CreateConfig;
+  /** Offers to add, edit and delete records. Leave out for data that is only imported. */
+  editing?: EditingConfig<T>;
   /** Calendar date as YYYY-MM-DD */
   date: (record: T) => string;
   /** Names a record in highlights and the upcoming list. */

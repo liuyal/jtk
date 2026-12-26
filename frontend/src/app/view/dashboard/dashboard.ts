@@ -16,6 +16,7 @@ import { EmptyStateComponent } from '../../component/empty-state/empty.state.com
 import { ErrorStateComponent } from '../../component/error-state/error.state.component';
 import { FilterSelectComponent } from '../../component/filter-select/filter.select.component';
 import { LoaderComponent } from '../../component/loader/loader.component';
+import { ModalComponent } from '../../component/modal/modal.component';
 import { RecordFormComponent } from '../../component/record-form/record.form.component';
 import { RecordTableComponent } from '../../component/record-table/record.table.component';
 import { StatTileComponent } from '../../component/stat-tile/stat.tile.component';
@@ -84,6 +85,8 @@ const PRESETS: { id: RangePreset; label: string }[] = [
 
 const UPCOMING_LIMIT = 5;
 
+type Popup = { type: 'create' } | { type: 'edit' | 'delete'; record: unknown };
+
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString()} ${count === 1 ? one : many}`;
 
@@ -96,6 +99,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
     ErrorStateComponent,
     FilterSelectComponent,
     LoaderComponent,
+    ModalComponent,
     RecordFormComponent,
     RecordTableComponent,
     StatTileComponent,
@@ -119,7 +123,7 @@ export class Dashboard implements OnInit {
   protected readonly failed = signal(false);
   private readonly today = signal(todayIso());
 
-  protected readonly adding = signal(false);
+  protected readonly popup = signal<Popup | null>(null);
   protected readonly tab = signal<'overview' | 'records'>('overview');
   protected readonly selection = signal<Selection>({});
   protected readonly preset = signal<RangePreset>('all');
@@ -222,6 +226,49 @@ export class Dashboard implements OnInit {
       );
     }
     return (dimension: string, value: string) => colors.get(`${dimension}:${value}`)!;
+  });
+
+  /** Sends the table back to its first page */
+  protected readonly filterState = computed(() => [this.selection(), this.pickedRange()]);
+
+  // ---------- popups ----------
+
+  protected readonly form = computed(() => {
+    const popup = this.popup();
+    const { editing, noun } = this.dataset();
+    if (!editing || !popup || popup.type === 'delete') return null;
+
+    if (popup.type === 'create') {
+      return {
+        heading: `Add ${noun.one}`,
+        record: null,
+        save: this.inContext(editing.create),
+      };
+    }
+    const { record } = popup;
+    return {
+      heading: `Edit ${noun.one}`,
+      record: editing.toForm(record),
+      save: this.inContext((values: Record<string, string>) => editing.update(record, values)),
+    };
+  });
+
+  protected readonly deletion = computed(() => {
+    const popup = this.popup();
+    const { editing, noun, measures, date, title } = this.dataset();
+    if (!editing || popup?.type !== 'delete') return null;
+
+    const { record } = popup;
+    const value = measures[0]?.value(record) ?? null;
+    return {
+      heading: `Delete ${noun.one}`,
+      summary: [
+        title(record),
+        formatDate(date(record)),
+        ...(value === null ? [] : [formatMeasure(measures[0], value)]),
+      ].join(', '),
+      run: this.inContext(() => editing.remove(record)),
+    };
   });
 
   // ---------- statistics ----------
@@ -447,9 +494,14 @@ export class Dashboard implements OnInit {
       });
   }
 
-  protected onSaved(): void {
-    this.adding.set(false);
+  protected onChanged(): void {
+    this.popup.set(null);
     this.load();
+  }
+
+  /** Lets the functions of a dataset use `inject` */
+  private inContext<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+    return (...args) => runInInjectionContext(this.injector, () => fn(...args));
   }
 
   protected setPreset(preset: RangePreset): void {

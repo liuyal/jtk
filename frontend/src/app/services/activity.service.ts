@@ -44,6 +44,15 @@ export class ActivityService {
     return this.http.post<Activity>(this.url, activity);
   }
 
+  /** Only changes the given fields */
+  update(id: string, changes: Partial<NewActivity>): Observable<Activity> {
+    return this.http.patch<Activity>(`${this.url}/${id}`, changes);
+  }
+
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
   /** Requests pages until one comes back short */
   getAll(): Observable<Activity[]> {
     const limit = ActivityService.PAGE_SIZE;

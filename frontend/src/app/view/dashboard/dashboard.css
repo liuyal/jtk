@@ -37,6 +37,10 @@
   margin-left: auto;
 }
 
+.confirm {
+  margin: 0;
+}
+
 /* Pico stretches and joins the buttons of a role="group" */
 .tabs {
   display: flex;

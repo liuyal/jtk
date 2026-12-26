@@ -51,10 +51,13 @@
               </button>
             </th>
           }
+          @if (editable()) {
+            <th scope="col" class="menu" aria-label="Options"></th>
+          }
         </tr>
       </thead>
       <tbody>
-        @for (row of page(); track row) {
+        @for (row of page(); track $index) {
           <tr>
             @for (column of visibleColumns(); track column.id) {
               @let cell = text(column, row);
@@ -68,6 +71,15 @@
                 }
               </td>
             }
+            @if (editable()) {
+              <td class="menu">
+                <app-row-menu
+                  [label]="row.title + ', ' + row.date"
+                  (edit)="edit.emit(row.raw)"
+                  (remove)="remove.emit(row.raw)"
+                ></app-row-menu>
+              </td>
+            }
           </tr>
         }
       </tbody>
@@ -77,7 +89,7 @@
     [totalItems]="sorted().length"
     [pageIndex]="pageIndex()"
     [pageSize]="pageSize()"
-    (pageIndexChange)="pageIndex.set($event)"
-    (pageSizeChange)="setPageSize($event)"
+    (pageIndexChange)="setPage($event)"
+    (pageSizeChange)="pageSize.set($event)"
   ></app-pagination>
 }

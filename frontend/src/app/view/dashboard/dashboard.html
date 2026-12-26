@@ -1,10 +1,27 @@
-@if (adding() && dataset().create; as create) {
+@if (form(); as form) {
   <app-record-form
-    [heading]="'Add ' + dataset().noun.one"
-    [config]="create"
-    (saved)="onSaved()"
-    (closed)="adding.set(false)"
+    [heading]="form.heading"
+    [fields]="dataset().editing!.fields"
+    [record]="form.record"
+    [save]="form.save"
+    (saved)="onChanged()"
+    (closed)="popup.set(null)"
   ></app-record-form>
+}
+
+@if (deletion(); as deletion) {
+  <app-modal
+    [heading]="deletion.heading"
+    actionLabel="Delete"
+    [action]="deletion.run"
+    (done)="onChanged()"
+    (closed)="popup.set(null)"
+  >
+    <p class="confirm">
+      <strong>{{ deletion.summary }}</strong>
+      will be deleted. This cannot be undone.
+    </p>
+  </app-modal>
 }
 
 <div class="dashboard">
@@ -18,8 +35,8 @@
     }
   } @else if (records()!.length === 0) {
     <app-empty-state [message]="'No ' + dataset().noun.many + ' yet'">
-      @if (dataset().create) {
-        <button type="button" class="btn btn-primary" (click)="adding.set(true)">
+      @if (dataset().editing) {
+        <button type="button" class="btn btn-primary" (click)="popup.set({ type: 'create' })">
           Add {{ dataset().noun.one }}
         </button>
       }
@@ -117,13 +134,13 @@
           Reset
         </button>
       }
-      @if (tab() === 'records' && dataset().create) {
+      @if (tab() === 'records' && dataset().editing) {
         <button
           type="button"
           class="btn btn-small btn-primary add"
           [title]="'Add ' + dataset().noun.one"
           [attr.aria-label]="'Add ' + dataset().noun.one"
-          (click)="adding.set(true)"
+          (click)="popup.set({ type: 'create' })"
         >
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
         </button>
@@ -135,6 +152,10 @@
         [rows]="tableRows()"
         [columns]="dataset().columns"
         [colorOf]="colorOf()"
+        [editable]="!!dataset().editing"
+        [filter]="filterState()"
+        (edit)="popup.set({ type: 'edit', record: $event })"
+        (remove)="popup.set({ type: 'delete', record: $event })"
       ></app-record-table>
     } @else {
       @if (visible().length === 0) {

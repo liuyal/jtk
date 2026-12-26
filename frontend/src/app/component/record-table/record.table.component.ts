@@ -4,16 +4,18 @@ import {
   computed,
   input,
   linkedSignal,
+  output,
   signal,
 } from '@angular/core';
 import { Column, Row } from '../../dashboard/dashboard.model';
 import { EmptyStateComponent } from '../empty-state/empty.state.component';
 import { PaginationComponent } from '../pagination/pagination.component';
+import { RowMenuComponent } from '../row-menu/row.menu.component';
 
 /** Searchable, sortable, paged table of records */
 @Component({
   selector: 'app-record-table',
-  imports: [EmptyStateComponent, PaginationComponent],
+  imports: [EmptyStateComponent, PaginationComponent, RowMenuComponent],
   templateUrl: './record.table.component.html',
   styleUrl: './record.table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +25,13 @@ export class RecordTableComponent {
   readonly columns = input.required<Column<any>[]>();
   /** Theme colour of a badge, by dimension id and value */
   readonly colorOf = input.required<(dimension: string, value: string) => string>();
+
+  /** Gives every row a menu to edit or delete its record */
+  readonly editable = input(false);
+  /** Any value that changes along with the filters, which brings back the first page */
+  readonly filter = input<unknown>();
+  readonly edit = output<any>();
+  readonly remove = output<any>();
 
   protected readonly search = signal('');
   protected readonly sortId = linkedSignal(() => this.columns()[0].id);
@@ -56,8 +65,14 @@ export class RecordTableComponent {
       .map(({ row }) => row);
   });
 
-  /** Goes back to the first page whenever the listed rows change */
-  protected readonly pageIndex = linkedSignal({ source: this.sorted, computation: () => 0 });
+  /** Survives a reload of the records, so editing one does not lose the place in the table */
+  private readonly pickedPage = linkedSignal({
+    source: () => [this.filter(), this.search(), this.sortId(), this.descending(), this.pageSize()],
+    computation: () => 0,
+  });
+  protected readonly pageIndex = computed(() =>
+    Math.min(this.pickedPage(), Math.max(0, Math.ceil(this.sorted().length / this.pageSize()) - 1)),
+  );
 
   protected readonly page = computed(() => {
     const start = this.pageIndex() * this.pageSize();
@@ -73,9 +88,8 @@ export class RecordTableComponent {
     }
   }
 
-  protected setPageSize(size: number): void {
-    this.pageSize.set(size);
-    this.pageIndex.set(0);
+  protected setPage(index: number): void {
+    this.pickedPage.set(index);
   }
 
   protected ariaSort(id: string): string | null {

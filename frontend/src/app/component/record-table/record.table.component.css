@@ -121,3 +121,25 @@ tbody tr:hover td {
   letter-spacing: 0.05em;
   line-height: 1.5;
 }
+
+.menu {
+  width: 52px;
+  padding: 0 12px;
+}
+
+/* Out of sight until needed, but still reachable with the keyboard */
+app-row-menu {
+  opacity: 0;
+}
+
+tr:hover app-row-menu,
+app-row-menu:has(:focus-visible, :popover-open) {
+  opacity: 1;
+}
+
+/* Touch screens cannot hover */
+@media (hover: none) {
+  app-row-menu {
+    opacity: 1;
+  }
+}
