@@ -1,0 +1,27 @@
+<button
+  #button
+  type="button"
+  class="trigger"
+  title="Options"
+  [attr.aria-label]="'Options for ' + label()"
+  [attr.popovertarget]="id"
+>
+  <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+</button>
+
+<div class="menu" popover [id]="id" (beforetoggle)="place($event)">
+  <button type="button" [attr.popovertarget]="id" popovertargetaction="hide" (click)="edit.emit()">
+    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+    Edit
+  </button>
+  <button
+    type="button"
+    class="danger"
+    [attr.popovertarget]="id"
+    popovertargetaction="hide"
+    (click)="remove.emit()"
+  >
+    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+    Delete
+  </button>
+</div>

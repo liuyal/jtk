@@ -1,0 +1,21 @@
+<dialog #dialog aria-labelledby="modal-heading" (cancel)="cancel($event)" (close)="closed.emit()">
+  <form (submit)="submit($event)">
+    <h2 id="modal-heading">{{ heading() }}</h2>
+
+    <ng-content />
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="btn" [disabled]="busy()" (click)="dialog.close()">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        @if (busy()) {
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        }
+        {{ actionLabel() }}
+      </button>
+    </div>
+  </form>
+</dialog>
