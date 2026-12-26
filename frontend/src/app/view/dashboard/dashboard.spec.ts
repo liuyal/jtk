@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ChartComponent } from '../../component/chart/chart.component';
-import { CreateConfig, DatasetConfig } from '../../dashboard/dashboard.model';
+import { DatasetConfig, EditingConfig } from '../../dashboard/dashboard.model';
 import { Dashboard } from './dashboard';
 
 interface Transaction {
@@ -117,7 +117,7 @@ describe('Dashboard', () => {
     expect(element.textContent).not.toContain('Group by');
   });
 
-  describe('adding a record', () => {
+  describe('editing records', () => {
     // jsdom has no modal dialogs
     beforeEach(() => {
       HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -125,51 +125,107 @@ describe('Dashboard', () => {
       };
     });
 
-    const withCreate = (save: CreateConfig['save']): DatasetConfig => ({
-      ...TRANSACTIONS,
-      create: {
-        save,
-        fields: [
-          { id: 'description', label: 'Description', type: 'text', required: true },
-          { id: 'account', label: 'Account', type: 'select', options: ['Chequing', 'Card'] },
-        ],
-      },
-    });
+    const editing = {
+      fields: [
+        { id: 'description', label: 'Description', type: 'text', required: true },
+        { id: 'account', label: 'Account', type: 'select', options: ['Chequing', 'Card'] },
+      ],
+      toForm: ({ description, account }) => ({ description, account }),
+      create: vi.fn(() => of({})),
+      update: vi.fn(() => of({})),
+      remove: vi.fn(() => of({})),
+    } satisfies EditingConfig<Transaction>;
 
-    async function fillIn(element: HTMLElement): Promise<void> {
+    const load = vi.fn(TRANSACTIONS.load);
+    const editable: DatasetConfig<Transaction> = { ...TRANSACTIONS, load, editing };
+
+    beforeEach(() => vi.clearAllMocks());
+
+    async function openTable(dataset: DatasetConfig): Promise<HTMLElement> {
+      const element = await render(dataset);
       await click(element, '.tabs button', 'All transactions');
-      element.querySelector<HTMLElement>('[aria-label="Add transaction"]')!.click();
-      await fixture.whenStable();
-      element.querySelector<HTMLInputElement>('dialog input')!.value = ' LUNCH ';
+      return element;
+    }
+
+    async function submit(element: HTMLElement, description?: string): Promise<void> {
+      if (description) {
+        element.querySelector<HTMLInputElement>('dialog input')!.value = description;
+      }
       element.querySelector('dialog form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
     }
 
     it('is only offered by datasets that support it', async () => {
-      const element = await render(TRANSACTIONS);
-      await click(element, '.tabs button', 'All transactions');
+      const element = await openTable(TRANSACTIONS);
       expect(element.querySelector('[aria-label="Add transaction"]')).toBeNull();
+      expect(element.querySelector('app-row-menu')).toBeNull();
     });
 
-    it('saves the entered values, then closes and reloads', async () => {
-      const save = vi.fn(() => of({}));
-      const load = vi.fn(TRANSACTIONS.load);
-      const element = await render({ ...withCreate(save), load });
-      await fillIn(element);
-      expect(save).toHaveBeenCalledWith({ description: 'LUNCH', account: 'Chequing' });
+    it('adds a record, then closes and reloads', async () => {
+      const element = await openTable(editable);
+      await click(element, '[aria-label="Add transaction"]', '');
+      await submit(element, ' LUNCH ');
+      expect(editing.create).toHaveBeenCalledWith({ description: 'LUNCH', account: 'Chequing' });
       expect(element.querySelector('dialog')).toBeNull();
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('edits the record of the row, starting from its values', async () => {
+      const element = await openTable(editable);
+      await click(element, 'app-row-menu .menu button', 'Edit');
+      expect(element.querySelector<HTMLInputElement>('dialog input')!.value).toBe('COFFEE');
+      await submit(element, 'TEA');
+      expect(editing.update).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'COFFEE' }),
+        { description: 'TEA', account: 'Card' },
+      );
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('deletes only after confirmation', async () => {
+      const element = await openTable(editable);
+      await click(element, 'app-row-menu .menu button', 'Delete');
+      expect(element.querySelector('dialog')!.textContent).toContain('COFFEE, Feb 10, 2025, $5.00');
+      expect(editing.remove).not.toHaveBeenCalled();
+      await submit(element);
+      expect(editing.remove).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'COFFEE' }),
+      );
       expect(load).toHaveBeenCalledTimes(2);
     });
 
     it('stays open with the reason when the server rejects it', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const detail = [{ loc: ['body', 'description'], msg: 'too long' }];
-      const element = await render(withCreate(() => throwError(() => ({ error: { detail } }))));
-      await fillIn(element);
+      editing.create.mockReturnValueOnce(throwError(() => ({ error: { detail } })));
+      const element = await openTable(editable);
+      await click(element, '[aria-label="Add transaction"]', '');
+      await submit(element, 'LUNCH');
       expect(element.querySelector('dialog [role=alert]')!.textContent).toBe(
         'description: too long',
       );
-      expect(element.querySelector<HTMLInputElement>('dialog input')!.value).toBe(' LUNCH ');
+      expect(element.querySelector<HTMLInputElement>('dialog input')!.value).toBe('LUNCH');
+    });
+
+    it('keeps the page of the table after a change, but not after filtering', async () => {
+      const many = Array.from({ length: 45 }, (_, i) => ({
+        date: '2025-01-10',
+        description: `ITEM ${i}`,
+        account: i % 2 ? 'Card' : 'Chequing',
+        withdrawal: 1,
+        deposit: null,
+      }));
+      const element = await openTable({ ...editable, load: () => of([...many]) });
+      const page = () => element.querySelector('.pagination-pages-btn.active')!.textContent;
+
+      await click(element, '.pagination-pages-btn', '2');
+      await click(element, 'app-row-menu .menu button', 'Edit');
+      await submit(element);
+      expect(page()).toBe('2');
+
+      await click(element, 'app-filter-select > button', 'Account');
+      await click(element, '.panel label', 'Card');
+      expect(page()).toBe('1');
     });
   });
 
