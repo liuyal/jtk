@@ -64,7 +64,7 @@ import {
   formatPeriod,
   todayIso,
 } from '../../dashboard/dashboard.dates';
-import { DatasetConfig, Granularity } from '../../dashboard/dashboard.model';
+import { DatasetConfig, Dimension, Granularity } from '../../dashboard/dashboard.model';
 
 const GRANULARITIES: { id: Granularity; label: string; adverb: string; window: number }[] = [
   // `window` periods are compared with the ones before them, and smoothed in the trend chart
@@ -201,12 +201,15 @@ export class Dashboard implements OnInit {
       .map(({ dimension }) => dimension)
       .filter((dimension) => !dimension.multi),
   );
-  protected readonly group = computed(() => {
-    const id = this.pickedGroup() ?? this.dataset().defaultGroup;
-    return (
-      this.groupings().find((dimension) => dimension.id === id) ?? this.groupings()[0] ?? UNGROUPED
-    );
-  });
+  private readonly defaultGroup = computed(
+    () =>
+      this.groupings().find(({ id }) => id === this.dataset().defaultGroup) ??
+      this.groupings()[0] ??
+      UNGROUPED,
+  );
+  protected readonly group = computed(
+    () => this.groupings().find(({ id }) => id === this.pickedGroup()) ?? this.defaultGroup(),
+  );
 
   protected readonly isFiltered = computed(
     () =>
@@ -385,14 +388,16 @@ export class Dashboard implements OnInit {
 
   // ---------- charts ----------
 
-  private readonly groups = computed(() => {
-    const groups = groupRows(this.visible(), this.group(), this.measure().id);
+  private readonly groups = computed(() => this.groupBy(this.group()));
+
+  private groupBy(dimension: Dimension<any>) {
+    const groups = groupRows(this.visible(), dimension, this.measure().id);
     const tokens = groupColors(
-      this.group(),
+      dimension,
       groups.map(({ name }) => name),
     );
     return groups.map((group, i) => ({ ...group, color: themeColor(tokens[i]) }));
-  });
+  }
 
   protected readonly trendChart = computed(() => {
     const granularity = this.granularity();
@@ -461,13 +466,18 @@ export class Dashboard implements OnInit {
     return { from: from > yearAgo ? from : yearAgo, to };
   });
 
-  protected readonly calendarChart = computed(() =>
-    calendarOption(
-      dailyTotals(this.visible(), this.measure().id),
+  /** Always split by the default group, whatever the other charts are grouped by */
+  protected readonly calendarChart = computed(() => {
+    const id = this.measure().id;
+    const dimension = this.defaultGroup();
+    const groups = dimension === UNGROUPED ? [] : this.groupBy(dimension);
+    return calendarOption(
+      dailyTotals(this.visible(), id),
+      groups.map(({ name, color, rows }) => ({ name, color, totals: dailyTotals(rows, id) })),
       this.calendarRange(),
       this.format,
-    ),
-  );
+    );
+  });
 
   // ---------- actions ----------
 

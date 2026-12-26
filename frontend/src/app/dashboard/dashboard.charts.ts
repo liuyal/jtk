@@ -242,8 +242,36 @@ function monthDay(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
+/** Tooltip in the style of the ECharts default. Built from text nodes, as names are user input. */
+function tooltipContent(
+  heading: string,
+  items: { name: string; value: string; color: string }[],
+): HTMLElement {
+  const element = (style: string, ...children: (string | HTMLElement)[]) => {
+    const node = document.createElement('div');
+    node.style.cssText = style;
+    node.append(...children);
+    return node;
+  };
+
+  return element(
+    '',
+    heading,
+    ...items.map(({ name, value, color }) =>
+      element(
+        'display: flex; align-items: center; gap: 6px; margin-top: 6px',
+        element(`width: 10px; height: 10px; border-radius: 50%; background: ${color}`),
+        name,
+        element('margin-left: auto; padding-left: 20px; font-weight: 600', value),
+      ),
+    ),
+  );
+}
+
+/** One cell per day, coloured by its total. The tooltip splits the total into the given groups. */
 export function calendarOption(
   totals: Map<string, number>,
+  groups: { name: string; color: string; totals: Map<string, number> }[],
   { from, to }: DateRange,
   format: Format,
 ): EChartsCoreOption {
@@ -256,8 +284,17 @@ export function calendarOption(
     ...baseOption(),
     tooltip: {
       ...tooltip(),
-      formatter: ({ value }: { value: [string, number, number] }) =>
-        `${formatDate(value[0])}: ${format(value[2])}`,
+      formatter: ({ value: [date, , total] }: { value: [string, number, number] }) =>
+        tooltipContent(formatDate(date), [
+          ...groups
+            .filter((group) => group.totals.get(date))
+            .map(({ name, color, totals: byDay }) => ({
+              name,
+              color,
+              value: format(byDay.get(date)!),
+            })),
+          { name: 'Total', color: themeColor('--text-dim'), value: format(total) },
+        ]),
     },
     visualMap: {
       show: false,
