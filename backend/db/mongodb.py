@@ -141,10 +141,18 @@ class MongoClient(DatabaseClient):
                    db_name: str,
                    table: str,
                    query: dict,
-                   projection: dict = None) -> list:
+                   projection: dict | None = None,
+                   skip: int = 0,
+                   limit: int = 0) -> list:
         """ Retrieve records from the database. """
 
         cursor = self._db_client[db_name][table].find(query, projection)
+
+        if skip:
+            cursor = cursor.skip(skip)
+        if limit:
+            cursor = cursor.limit(limit)
+
         results = await cursor.to_list()
         results = [self._convert_object_id(p) for p in results]
 

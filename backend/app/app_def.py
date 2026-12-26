@@ -15,6 +15,8 @@ from typing import Optional
 
 from dotenv import load_dotenv
 
+UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+
 
 class DBTarget(str, Enum):
     ACTIVITY = "ACTIVITY"
@@ -38,6 +40,7 @@ class DBCollection:
 class DB:
     name: str
     collections: list[DBCollection]
+
 
 
 # Global Constants

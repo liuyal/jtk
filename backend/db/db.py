@@ -94,7 +94,8 @@ class DatabaseClient(ABC):
         """count record from the database."""
 
     @abstractmethod
-    def find(self, db_name: str, table: str, query: dict):
+    def find(self, db_name: str, table: str, query: dict,
+             projection: dict = None, skip: int = 0, limit: int = 0):
         """Retrieve records from the database."""
 
     @abstractmethod

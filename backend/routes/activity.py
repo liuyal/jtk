@@ -7,6 +7,7 @@
 
 # routes/activity.py
 
+import datetime
 import logging
 import uuid
 from typing import Annotated
@@ -15,6 +16,7 @@ from fastapi import (
     APIRouter,
     HTTPException,
     Path,
+    Query,
     Request,
     Response,
     status
@@ -24,7 +26,8 @@ from backend.app.app_def import (
     API_VERSION,
     DB_COLLECTION_ACTIVITY,
     DB_NAME_ACTIVITY,
-    CACHE_KEY_ACTIVITY
+    CACHE_KEY_ACTIVITY,
+    UUID_PATTERN
 )
 from backend.app.cache import (
     cache_get,
@@ -43,7 +46,6 @@ router = APIRouter()
 
 logger = logging.getLogger(__name__)
 
-UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 ActivityId = Annotated[str, Path(pattern=UUID_PATTERN)]
 
 
@@ -51,16 +53,36 @@ ActivityId = Annotated[str, Path(pattern=UUID_PATTERN)]
             tags=["activity"],
             response_model=ActivityList,
             status_code=status.HTTP_200_OK)
-async def get_all_activities(request: Request):
-    """ Get all activities from database """
+async def get_all_activities(
+        request: Request,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+        skip: Annotated[int, Query(ge=0)] = 0,
+        start_date: Annotated[datetime.date | None, Query()] = None,
+        end_date: Annotated[datetime.date | None, Query()] = None):
+    """ Get activities from database, optionally filtered by inclusive date range """
+
+    if start_date and end_date and end_date < start_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="end_date must be >= start_date"
+        )
+
+    date_query = {}
+    if start_date:
+        date_query["$gte"] = start_date.isoformat()
+    if end_date:
+        date_query["$lt"] = (end_date + datetime.timedelta(days=1)).isoformat()
+
+    query = {"date": date_query} if date_query else {}
 
     db = request.app.state.mdb
 
-    # TODO: Adding limit and skip query parameters
     activities = await db.find(
         DB_NAME_ACTIVITY,
         DB_COLLECTION_ACTIVITY.name,
-        {}
+        query,
+        skip=skip,
+        limit=limit
     )
 
     return {"count": len(activities), "activities": activities}
