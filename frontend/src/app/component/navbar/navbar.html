@@ -6,16 +6,8 @@
     </div>
   </a>
 
-  <nav class="topbar-actions">
-    @for (dataset of datasets; track dataset.id) {
-      <a class="btn" [routerLink]="'/' + dataset.id" routerLinkActive="active">
-        <i class="fa-solid {{ dataset.icon }}" aria-hidden="true"></i>
-        {{ dataset.label }}
-      </a>
-    }
-    <a [href]="docsUrl" class="btn btn-primary" target="_blank" rel="noopener">
-      <i class="fa-solid fa-code" aria-hidden="true"></i>
-      API docs
-    </a>
-  </nav>
+  <a [href]="docsUrl" class="btn btn-primary" target="_blank" rel="noopener">
+    <i class="fa-solid fa-code" aria-hidden="true"></i>
+    API docs
+  </a>
 </header>

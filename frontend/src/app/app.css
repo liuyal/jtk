@@ -7,8 +7,26 @@
   color: var(--text);
 }
 
-main {
+.layout {
   flex: 1;
   min-height: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  transition: grid-template-columns 0.15s ease;
+}
+
+main {
+  min-width: 0;
   overflow: auto;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+}
+
+.layout.is-collapsed {
+  grid-template-columns: 52px minmax(0, 1fr);
 }

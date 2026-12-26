@@ -44,23 +44,12 @@
   color: var(--text-faint);
 }
 
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   text-decoration: none;
   line-height: 1.4;
-}
-
-.btn.active {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .btn.btn-primary,

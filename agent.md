@@ -51,7 +51,7 @@ The dev server polls for changes (`poll` in `angular.json`), because file watchi
 1. Add a service that returns all records.
 2. Add `datasets/<name>.dataset.ts` exporting a `DatasetConfig`. `activities.dataset.ts` is the
    full example, and `view/dashboard/dashboard.spec.ts` has a small bank transaction one.
-3. Add it to `DATASETS` in `datasets/index.ts`. The route and navbar link follow from that.
+3. Add it to `DATASETS` in `datasets/index.ts`. The route and sidebar link follow from that.
 
 The dashboard itself should not need changes. Never put dataset specific code in `dashboard/`,
 `view/dashboard/` or `component/`.
@@ -65,6 +65,8 @@ The dashboard itself should not need changes. Never put dataset specific code in
 - **Styling** follows the sibling ORBIT project (`../orbit/orbit-runner/frontend`): same tokens in
   `styles.css`, Pico CSS and Font Awesome from a CDN, ECharts. Use the tokens, not fixed colours.
   The accent is red here instead of ORBIT's blue.
+- **Navigation** lives in the sidebar. Collapsed it keeps the icons, unlike ORBIT's, and the choice is
+  stored in `localStorage`.
 - **Averages** use complete calendar periods, count empty ones as zero, and leave out the current
   one. Weeks start on Monday. Without any complete period the daily rate is projected and labelled
   "projected".

@@ -1,20 +1,43 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { DATASETS } from './datasets';
 
 describe('App', () => {
-  it('links every dataset in the navbar', async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideRouter([])],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
+  let fixture: ComponentFixture<App>;
+  let element: HTMLElement;
 
-    const links = [...fixture.nativeElement.querySelectorAll('nav a')].map((a) =>
-      a.getAttribute('href'),
-    );
-    expect(links).toEqual(expect.arrayContaining(DATASETS.map(({ id }) => `/${id}`)));
+  async function render(): Promise<void> {
+    fixture = TestBed.createComponent(App);
+    element = fixture.nativeElement;
+    await fixture.whenStable();
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  it('links every dataset in the sidebar, also when collapsed', async () => {
+    const links = () => [...element.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
+    const expected = DATASETS.map(({ id }) => `/${id}`);
+
+    await render();
+    expect(links()).toEqual(expected);
+    element.querySelector<HTMLElement>('.collapse-btn')!.click();
+    await fixture.whenStable();
+    expect(links()).toEqual(expected);
+    expect(element.querySelector('nav')!.textContent!.trim()).toBe('');
+  });
+
+  it('remembers whether the sidebar is collapsed', async () => {
+    const expanded = () =>
+      element.querySelector('.collapse-btn')!.getAttribute('aria-expanded') === 'true';
+
+    await render();
+    const initial = expanded();
+    element.querySelector<HTMLElement>('.collapse-btn')!.click();
+    await render();
+    expect(expanded()).toBe(!initial);
   });
 });
