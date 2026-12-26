@@ -1,0 +1,40 @@
+<aside class="sidebar" [class.is-collapsed]="collapsed()">
+  <nav aria-label="Dashboards">
+    @if (!collapsed()) {
+      <h2>Dashboards</h2>
+    }
+    @for (dataset of datasets; track dataset.id) {
+      <a
+        class="item"
+        [routerLink]="'/' + dataset.id"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="dataset.label"
+        [title]="collapsed() ? dataset.label : ''"
+      >
+        <i class="fa-solid {{ dataset.icon }}" aria-hidden="true"></i>
+        @if (!collapsed()) {
+          <span>{{ dataset.label }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="bottom">
+    <button
+      type="button"
+      class="collapse-btn"
+      (click)="toggle.emit()"
+      [attr.aria-expanded]="!collapsed()"
+      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+    >
+      <i
+        class="fa-solid"
+        [class.fa-angles-left]="!collapsed()"
+        [class.fa-angles-right]="collapsed()"
+        aria-hidden="true"
+      ></i>
+    </button>
+  </div>
+</aside>

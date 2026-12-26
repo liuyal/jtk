@@ -28,7 +28,8 @@ npx prettier --check "src/app/**/*.{ts,html,css}"
 ```
 
 The dev server polls for changes (`poll` in `angular.json`), because file watching does not work on
-`/mnt/c` under WSL.
+`/mnt/c` under WSL. After a build failed on a missing file, adding the file is not noticed: save any
+other source file to trigger a rebuild.
 
 `backend/test/tests/test_generate.py` **resets the activity database** before importing
 `data/output/2026-LOG_tracker.json`.
@@ -56,6 +57,8 @@ The dev server polls for changes (`poll` in `angular.json`), because file watchi
 The dashboard itself should not need changes. Never put dataset specific code in `dashboard/`,
 `view/dashboard/` or `component/`.
 
+- Set `create` to offer a `+` button with a popup form. List its fields and turn the entered text into a
+  record in `save`.
 - Measures are summed. Something like an account balance or a pace needs new aggregation first.
 - Use separate positive measures for money in and out. The breakdown and calendar skip negatives.
 - Leave `higherIsBetter` unset for a neutral trend, or set it to `false` for spending or kWh.
@@ -93,3 +96,5 @@ The dashboard itself should not need changes. Never put dataset specific code in
 - **2026-12-26**: Built the dashboard template with activities as its first dataset: filters,
   sortable table, weekly/monthly/yearly averages and trends, breakdown, year comparison, calendar,
   weekdays, highlights and upcoming events. Checked against the real API and a separate calculation.
+- **2026-12-26**: Red accent, acorn favicon, collapsible sidebar for the dashboard links, and a popup to
+  add activities.

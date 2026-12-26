@@ -33,6 +33,10 @@
   padding: 10px 15px;
 }
 
+.add {
+  margin-left: auto;
+}
+
 /* Pico stretches and joins the buttons of a role="group" */
 .tabs {
   display: flex;

@@ -20,6 +20,13 @@ export interface Activity {
   elevation_gain_unit: string | null;
 }
 
+/** What the API accepts for a new activity. It rejects unknown fields. */
+export type NewActivity = Omit<
+  Activity,
+  '_id' | 'start_time' | 'end_time' | 'elevation_gain' | 'elevation_gain_unit'
+> &
+  Partial<Pick<Activity, 'elevation_gain' | 'elevation_gain_unit'>>;
+
 interface ActivityList {
   count: number;
   activities: Activity[];
@@ -32,6 +39,10 @@ export class ActivityService {
 
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.host}/api/${environment.apiVersion}/activities`;
+
+  create(activity: NewActivity): Observable<Activity> {
+    return this.http.post<Activity>(this.url, activity);
+  }
 
   /** Requests pages until one comes back short */
   getAll(): Observable<Activity[]> {

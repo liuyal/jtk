@@ -1,0 +1,65 @@
+<dialog
+  #dialog
+  aria-labelledby="record-form-heading"
+  (cancel)="cancel($event)"
+  (close)="closed.emit()"
+>
+  <form (submit)="submit($event)">
+    <h2 id="record-form-heading">{{ heading() }}</h2>
+
+    <div class="fields">
+      @for (field of config().fields; track field.id) {
+        <label [class.wide]="field.wide">
+          <span>
+            {{ field.label }}
+            @if (field.required) {
+              <span class="required" aria-hidden="true">*</span>
+            }
+          </span>
+          @switch (field.type) {
+            @case ('select') {
+              <select [name]="field.id">
+                @for (option of field.options; track option) {
+                  <option [value]="option">{{ option }}</option>
+                }
+              </select>
+            }
+            @case ('textarea') {
+              <textarea
+                rows="3"
+                [name]="field.id"
+                [required]="!!field.required"
+                [attr.maxlength]="field.maxLength"
+              ></textarea>
+            }
+            @default {
+              <input
+                [type]="field.type"
+                [name]="field.id"
+                [value]="field.initial?.() ?? ''"
+                [required]="!!field.required"
+                [attr.maxlength]="field.maxLength"
+                [attr.min]="field.min"
+                [attr.step]="field.type === 'number' ? 'any' : null"
+                [attr.placeholder]="field.placeholder"
+              />
+            }
+          }
+        </label>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="buttons">
+      <button type="button" class="btn" [disabled]="saving()" (click)="dialog.close()">
+        Cancel
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Saving...' : 'Save' }}
+      </button>
+    </div>
+  </form>
+</dialog>

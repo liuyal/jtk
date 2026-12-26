@@ -40,6 +40,29 @@ export interface Column<T> {
   badge?: string;
 }
 
+/** An input in the popup that adds a record. */
+export interface FormField {
+  id: string;
+  label: string;
+  type: 'date' | 'text' | 'number' | 'select' | 'textarea';
+  required?: boolean;
+  /** Choices of a select. The first one is preselected. */
+  options?: string[];
+  /** Prefills an input. */
+  initial?: () => string;
+  min?: number;
+  maxLength?: number;
+  placeholder?: string;
+  /** Takes the full width instead of half. */
+  wide?: boolean;
+}
+
+export interface CreateConfig {
+  fields: FormField[];
+  /** Receives the trimmed text of every field by id, empty when left blank. */
+  save: (values: Record<string, string>) => Observable<unknown>;
+}
+
 /** Everything the dashboard needs to know about one type of data. */
 export interface DatasetConfig<T = any> {
   /** Also the route: /<id> */
@@ -49,6 +72,8 @@ export interface DatasetConfig<T = any> {
   icon: string;
   noun: { one: string; many: string };
   load: () => Observable<T[]>;
+  /** Adds a button to create records. Leave out for data that is only imported. */
+  create?: CreateConfig;
   /** Calendar date as YYYY-MM-DD */
   date: (record: T) => string;
   /** Names a record in highlights and the upcoming list. */

@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ChartComponent } from '../../component/chart/chart.component';
-import { DatasetConfig } from '../../dashboard/dashboard.model';
+import { CreateConfig, DatasetConfig } from '../../dashboard/dashboard.model';
 import { Dashboard } from './dashboard';
 
 interface Transaction {
@@ -115,6 +115,62 @@ describe('Dashboard', () => {
     const element = await render({ ...TRANSACTIONS, dimensions: [] });
     expect(tile(element)).toBe('$905.00');
     expect(element.textContent).not.toContain('Group by');
+  });
+
+  describe('adding a record', () => {
+    // jsdom has no modal dialogs
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+        this.open = true;
+      };
+    });
+
+    const withCreate = (save: CreateConfig['save']): DatasetConfig => ({
+      ...TRANSACTIONS,
+      create: {
+        save,
+        fields: [
+          { id: 'description', label: 'Description', type: 'text', required: true },
+          { id: 'account', label: 'Account', type: 'select', options: ['Chequing', 'Card'] },
+        ],
+      },
+    });
+
+    async function fillIn(element: HTMLElement): Promise<void> {
+      await click(element, '.tabs button', 'All transactions');
+      element.querySelector<HTMLElement>('[aria-label="Add transaction"]')!.click();
+      await fixture.whenStable();
+      element.querySelector<HTMLInputElement>('dialog input')!.value = ' LUNCH ';
+      element.querySelector('dialog form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    }
+
+    it('is only offered by datasets that support it', async () => {
+      const element = await render(TRANSACTIONS);
+      await click(element, '.tabs button', 'All transactions');
+      expect(element.querySelector('[aria-label="Add transaction"]')).toBeNull();
+    });
+
+    it('saves the entered values, then closes and reloads', async () => {
+      const save = vi.fn(() => of({}));
+      const load = vi.fn(TRANSACTIONS.load);
+      const element = await render({ ...withCreate(save), load });
+      await fillIn(element);
+      expect(save).toHaveBeenCalledWith({ description: 'LUNCH', account: 'Chequing' });
+      expect(element.querySelector('dialog')).toBeNull();
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays open with the reason when the server rejects it', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const detail = [{ loc: ['body', 'description'], msg: 'too long' }];
+      const element = await render(withCreate(() => throwError(() => ({ error: { detail } }))));
+      await fillIn(element);
+      expect(element.querySelector('dialog [role=alert]')!.textContent).toBe(
+        'description: too long',
+      );
+      expect(element.querySelector<HTMLInputElement>('dialog input')!.value).toBe(' LUNCH ');
+    });
   });
 
   it('offers a retry when loading fails', async () => {

@@ -1,3 +1,12 @@
+@if (adding() && dataset().create; as create) {
+  <app-record-form
+    [heading]="'Add ' + dataset().noun.one"
+    [config]="create"
+    (saved)="onSaved()"
+    (closed)="adding.set(false)"
+  ></app-record-form>
+}
+
 <div class="dashboard">
   @if (records() === null) {
     @if (failed()) {
@@ -8,7 +17,13 @@
       <app-loader></app-loader>
     }
   } @else if (records()!.length === 0) {
-    <app-empty-state [message]="'No ' + dataset().noun.many + ' yet'"></app-empty-state>
+    <app-empty-state [message]="'No ' + dataset().noun.many + ' yet'">
+      @if (dataset().create) {
+        <button type="button" class="btn btn-primary" (click)="adding.set(true)">
+          Add {{ dataset().noun.one }}
+        </button>
+      }
+    </app-empty-state>
   } @else {
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="View">
@@ -100,6 +115,17 @@
         <button type="button" class="btn btn-small" (click)="resetFilters()">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           Reset
+        </button>
+      }
+      @if (tab() === 'records' && dataset().create) {
+        <button
+          type="button"
+          class="btn btn-small btn-primary add"
+          [title]="'Add ' + dataset().noun.one"
+          [attr.aria-label]="'Add ' + dataset().noun.one"
+          (click)="adding.set(true)"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
         </button>
       }
     </div>

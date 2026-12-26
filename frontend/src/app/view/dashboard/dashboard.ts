@@ -16,6 +16,7 @@ import { EmptyStateComponent } from '../../component/empty-state/empty.state.com
 import { ErrorStateComponent } from '../../component/error-state/error.state.component';
 import { FilterSelectComponent } from '../../component/filter-select/filter.select.component';
 import { LoaderComponent } from '../../component/loader/loader.component';
+import { RecordFormComponent } from '../../component/record-form/record.form.component';
 import { RecordTableComponent } from '../../component/record-table/record.table.component';
 import { StatTileComponent } from '../../component/stat-tile/stat.tile.component';
 import {
@@ -95,6 +96,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
     ErrorStateComponent,
     FilterSelectComponent,
     LoaderComponent,
+    RecordFormComponent,
     RecordTableComponent,
     StatTileComponent,
   ],
@@ -117,6 +119,7 @@ export class Dashboard implements OnInit {
   protected readonly failed = signal(false);
   private readonly today = signal(todayIso());
 
+  protected readonly adding = signal(false);
   protected readonly tab = signal<'overview' | 'records'>('overview');
   protected readonly selection = signal<Selection>({});
   protected readonly preset = signal<RangePreset>('all');
@@ -442,6 +445,11 @@ export class Dashboard implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  protected onSaved(): void {
+    this.adding.set(false);
+    this.load();
   }
 
   protected setPreset(preset: RangePreset): void {
