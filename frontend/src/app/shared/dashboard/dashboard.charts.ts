@@ -110,8 +110,8 @@ export function trendOption(data: {
       type: 'line',
       smooth: true,
       symbol: 'none',
-      lineStyle: { width: 2, color: themeColor('--text') },
-      itemStyle: { color: themeColor('--text') },
+      lineStyle: { width: 2, color: themeColor('--amber') },
+      itemStyle: { color: themeColor('--amber') },
       data: movingAverage.values,
     });
   }
