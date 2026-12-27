@@ -1,16 +1,31 @@
-# JTK
+﻿# JTK
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.1.
+Personal tracker with a FastAPI + MongoDB backend and an Angular dashboard frontend.
 
-## Dashboard
+## Project structure
 
-Every dashboard has its own folder in `src/app/view/` and uses the shared template in `src/app/shared/dashboard/`. Activities is the first. See [agent.md](../agent.md) for the structure and how to add another.
+| Path | What |
+| --- | --- |
+| `backend/` | FastAPI API under `/api/v1` (port 5000): `routes/`, `models/`, `db/` (MongoDB), `app/`, `test/` |
+| `frontend/` | Angular 21 dashboard (port 4200), built with [Angular CLI](https://github.com/angular/angular-cli) 21.2.1 |
+| `data/` | Scripts that export the activity sheet and bank statement PDFs to `data/output/` (statements and output are git ignored) |
+| `docker/` | Compose setup and `setup.sh`; Dockerfiles come from git submodules |
+| `env/` | Python environment (Poetry) and the git-ignored `env/.env` settings; a git submodule |
+| `certs/` | Scripts and output for the self-signed HTTPS certificate |
+| `agent.md` | Notes on structure and conventions for contributors and agents |
+## Backend
 
-![Activities dashboard with sample data](frontend/docs/dashboard.png)
+Run from the repository root with MongoDB running and `env/.env` present:
+
+```bash
+PYTHONPATH=.:backend python backend/index.py
+```
+
+API docs are at `http://localhost:5000/api/v1/docs`. Tests live in `backend/test/` (`pytest`). Note that `backend/test/tests/test_generate.py` **resets the activity database** before importing `data/output/2026-LOG_tracker.json`.
 
 ## Running with Docker
 
-[`docker/setup.sh`](../docker/setup.sh) builds and starts the frontend, backend and MongoDB containers. It needs Docker with the Compose plugin and Bash.
+[`docker/setup.sh`](docker/setup.sh) builds and starts the frontend, backend and MongoDB containers. It needs Docker with the Compose plugin and Bash.
 
 1. From the repository root, pull the submodules, which contain the Dockerfiles and Python requirements:
 
@@ -50,9 +65,16 @@ Options can be combined:
 
 The database is stored in `/datadrive/mongodb` on the host, so it survives all of these.
 
-## Development server
+## Frontend
+### Dashboard
 
-The backend has to be running on port 5000 (set in `src/environments/environment.ts`). Then run:
+Every dashboard has its own folder in `src/app/view/` and uses the shared template in `src/app/shared/dashboard/`. Activities is the first. See [agent.md](agent.md) for the structure and how to add another.
+
+![Activities dashboard with sample data](frontend/docs/dashboard.png)
+
+### Development server
+
+From `frontend/`. The backend has to be running on port 5000 (set in `src/environments/environment.ts`). Then run:
 
 ```bash
 npm start
@@ -60,7 +82,7 @@ npm start
 
 Open `http://localhost:4200/`. The application reloads whenever you modify any of the source files.
 
-## Code scaffolding
+### Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
@@ -74,7 +96,7 @@ For a complete list of available schematics (such as `components`, `directives`,
 ng generate --help
 ```
 
-## Building
+### Building
 
 To build the project run:
 
@@ -84,7 +106,7 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
-## Running unit tests
+### Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
 
@@ -92,7 +114,7 @@ To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use th
 ng test
 ```
 
-## Running end-to-end tests
+### Running end-to-end tests
 
 For end-to-end (e2e) testing, run:
 
@@ -102,6 +124,8 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
-## Additional Resources
+### Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+
