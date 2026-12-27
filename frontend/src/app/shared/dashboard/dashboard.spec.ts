@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ChartComponent } from '../../component/chart/chart.component';
-import { DatasetConfig, EditingConfig } from '../../dashboard/dashboard.model';
+import { DashboardConfig, EditingConfig } from './dashboard.model';
 import { Dashboard } from './dashboard';
 
 interface Transaction {
@@ -16,10 +16,7 @@ interface Transaction {
 const money = (value: number) => `$${value.toFixed(2)}`;
 
 // Nothing like an activity on purpose: the dashboard must not assume what the data is about
-const TRANSACTIONS: DatasetConfig<Transaction> = {
-  id: 'transactions',
-  label: 'Transactions',
-  icon: 'fa-coins',
+const TRANSACTIONS: DashboardConfig<Transaction> = {
   noun: { one: 'transaction', many: 'transactions' },
   load: () =>
     of([
@@ -56,13 +53,13 @@ class ChartStub {
 describe('Dashboard', () => {
   let fixture: ComponentFixture<Dashboard>;
 
-  async function render(dataset: DatasetConfig): Promise<HTMLElement> {
+  async function render(config: DashboardConfig): Promise<HTMLElement> {
     TestBed.overrideComponent(Dashboard, {
       remove: { imports: [ChartComponent] },
       add: { imports: [ChartStub] },
     });
     fixture = TestBed.createComponent(Dashboard);
-    fixture.componentRef.setInput('dataset', dataset);
+    fixture.componentRef.setInput('config', config);
     await fixture.whenStable();
     return fixture.nativeElement;
   }
@@ -77,7 +74,7 @@ describe('Dashboard', () => {
 
   const tile = (element: HTMLElement) => element.querySelector('app-stat-tile strong')!.textContent;
 
-  it('shows a dataset it knows nothing about', async () => {
+  it('shows data it knows nothing about', async () => {
     const element = await render(TRANSACTIONS);
     expect(tile(element)).toBe('$905.00');
     // Income is left out, as no transaction has any
@@ -137,12 +134,12 @@ describe('Dashboard', () => {
     } satisfies EditingConfig<Transaction>;
 
     const load = vi.fn(TRANSACTIONS.load);
-    const editable: DatasetConfig<Transaction> = { ...TRANSACTIONS, load, editing };
+    const editable: DashboardConfig<Transaction> = { ...TRANSACTIONS, load, editing };
 
     beforeEach(() => vi.clearAllMocks());
 
-    async function openTable(dataset: DatasetConfig): Promise<HTMLElement> {
-      const element = await render(dataset);
+    async function openTable(config: DashboardConfig): Promise<HTMLElement> {
+      const element = await render(config);
       await click(element, '.tabs button', 'All transactions');
       return element;
     }
@@ -155,7 +152,7 @@ describe('Dashboard', () => {
       await fixture.whenStable();
     }
 
-    it('is only offered by datasets that support it', async () => {
+    it('is only offered by dashboards that support it', async () => {
       const element = await openTable(TRANSACTIONS);
       expect(element.querySelector('[aria-label="Add transaction"]')).toBeNull();
       expect(element.querySelector('app-row-menu')).toBeNull();

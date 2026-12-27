@@ -28,7 +28,7 @@ import {
   themeColor,
   trendOption,
   weekdayOption,
-} from '../../dashboard/dashboard.charts';
+} from './dashboard.charts';
 import {
   COUNT_ID,
   DateRange,
@@ -55,7 +55,7 @@ import {
   trendOf,
   weekStreaks,
   weekdayAverages,
-} from '../../dashboard/dashboard.data';
+} from './dashboard.data';
 import {
   addDays,
   addMonths,
@@ -64,8 +64,8 @@ import {
   formatPeriod,
   formatSpan,
   todayIso,
-} from '../../dashboard/dashboard.dates';
-import { DatasetConfig, Dimension, Granularity } from '../../dashboard/dashboard.model';
+} from './dashboard.dates';
+import { DashboardConfig, Dimension, Granularity } from './dashboard.model';
 
 const GRANULARITIES: { id: Granularity; label: string; adverb: string; window: number }[] = [
   // `window` periods are compared with the ones before them, and smoothed in the trend chart
@@ -91,7 +91,7 @@ type Popup = { type: 'create' } | { type: 'edit' | 'delete'; record: unknown };
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString()} ${count === 1 ? one : many}`;
 
-/** Statistics for any dataset. Everything specific to one lives in its DatasetConfig. */
+/** Template for a dashboard of any data. What is specific to that data lives in its config. */
 @Component({
   selector: 'app-dashboard',
   imports: [
@@ -110,8 +110,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard implements OnInit {
-  /** Set from the route data */
-  readonly dataset = input.required<DatasetConfig>();
+  readonly config = input.required<DashboardConfig>();
 
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -135,7 +134,7 @@ export class Dashboard implements OnInit {
 
   // ---------- records ----------
 
-  private readonly rows = computed(() => toRows(this.dataset(), this.records() ?? []));
+  private readonly rows = computed(() => toRows(this.config(), this.records() ?? []));
   private readonly firstDate = computed(() => this.rows()[0]?.date ?? this.today());
   private readonly lastDate = computed(() => this.rows().at(-1)?.date ?? this.today());
   private readonly filtered = computed(() => filterRows(this.rows(), this.selection()));
@@ -182,14 +181,14 @@ export class Dashboard implements OnInit {
   // ---------- options ----------
 
   protected readonly measures = computed(() =>
-    availableMeasures(this.dataset(), this.records() ?? []),
+    availableMeasures(this.config(), this.records() ?? []),
   );
   protected readonly measure = computed(
     () => this.measures().find((m) => m.id === this.pickedMeasure()) ?? this.measures()[0],
   );
 
   protected readonly filters = computed(() =>
-    this.dataset()
+    this.config()
       .dimensions.map((dimension) => ({
         dimension,
         options: dimensionOptions(this.rows(), dimension.id),
@@ -204,7 +203,7 @@ export class Dashboard implements OnInit {
   );
   private readonly defaultGroup = computed(
     () =>
-      this.groupings().find(({ id }) => id === this.dataset().defaultGroup) ??
+      this.groupings().find(({ id }) => id === this.config().defaultGroup) ??
       this.groupings()[0] ??
       UNGROUPED,
   );
@@ -239,7 +238,7 @@ export class Dashboard implements OnInit {
 
   protected readonly form = computed(() => {
     const popup = this.popup();
-    const { editing, noun } = this.dataset();
+    const { editing, noun } = this.config();
     if (!editing || !popup || popup.type === 'delete') return null;
 
     if (popup.type === 'create') {
@@ -259,7 +258,7 @@ export class Dashboard implements OnInit {
 
   protected readonly deletion = computed(() => {
     const popup = this.popup();
-    const { editing, noun, measures, date, title } = this.dataset();
+    const { editing, noun, measures, date, title } = this.config();
     if (!editing || popup?.type !== 'delete') return null;
 
     const { record } = popup;
@@ -365,7 +364,7 @@ export class Dashboard implements OnInit {
 
     const record = largest(this.visible(), (row) => row.values[id]);
     if (record && id !== COUNT_ID) {
-      const label = `Largest ${this.dataset().noun.one}`;
+      const label = `Largest ${this.config().noun.one}`;
       add('fa-trophy', label, record.values[id], `${record.title}, ${formatDate(record.date)}`);
     }
     const day = largest([...dailyTotals(this.visible(), id)], ([, total]) => total);
@@ -491,7 +490,7 @@ export class Dashboard implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
-    runInInjectionContext(this.injector, () => this.dataset().load())
+    runInInjectionContext(this.injector, () => this.config().load())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (records) => {
@@ -501,7 +500,7 @@ export class Dashboard implements OnInit {
           this.loading.set(false);
         },
         error: (error) => {
-          console.error(`Could not load ${this.dataset().id}:`, error);
+          console.error(`Could not load ${this.config().noun.many}:`, error);
           this.failed.set(true);
           this.loading.set(false);
         },
@@ -513,7 +512,7 @@ export class Dashboard implements OnInit {
     this.load();
   }
 
-  /** Lets the functions of a dataset use `inject` */
+  /** Lets the functions of a config use `inject` */
   private inContext<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
     return (...args) => runInInjectionContext(this.injector, () => fn(...args));
   }

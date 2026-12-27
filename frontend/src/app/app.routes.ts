@@ -1,14 +1,12 @@
 import { Routes } from '@angular/router';
-import { DATASETS } from './datasets';
+import { DASHBOARDS } from './view/dashboards';
 
 export const routes: Routes = [
-  { path: '', redirectTo: DATASETS[0].id, pathMatch: 'full' },
-  // One route each, so switching datasets starts with a fresh dashboard
-  ...DATASETS.map((dataset) => ({
-    path: dataset.id,
-    title: `${dataset.label} | JTK`,
-    loadComponent: () => import('./view/dashboard/dashboard').then((m) => m.Dashboard),
-    data: { dataset },
+  { path: '', redirectTo: DASHBOARDS[0].id, pathMatch: 'full' },
+  ...DASHBOARDS.map(({ id, label, load }) => ({
+    path: id,
+    title: `${label} | JTK`,
+    loadComponent: load,
   })),
   { path: '**', redirectTo: '' },
 ];

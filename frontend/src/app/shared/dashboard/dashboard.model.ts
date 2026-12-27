@@ -68,12 +68,7 @@ export interface EditingConfig<T> {
 }
 
 /** Everything the dashboard needs to know about one type of data. */
-export interface DatasetConfig<T = any> {
-  /** Also the route: /<id> */
-  id: string;
-  label: string;
-  /** Font Awesome icon name, e.g. "fa-person-running" */
-  icon: string;
+export interface DashboardConfig<T = any> {
   noun: { one: string; many: string };
   load: () => Observable<T[]>;
   /** Offers to add, edit and delete records. Leave out for data that is only imported. */

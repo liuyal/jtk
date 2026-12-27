@@ -3,18 +3,18 @@
     @if (!collapsed()) {
       <h2>Dashboards</h2>
     }
-    @for (dataset of datasets; track dataset.id) {
+    @for (dashboard of dashboards; track dashboard.id) {
       <a
         class="item"
-        [routerLink]="'/' + dataset.id"
+        [routerLink]="'/' + dashboard.id"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
-        [attr.aria-label]="dataset.label"
-        [title]="collapsed() ? dataset.label : ''"
+        [attr.aria-label]="dashboard.label"
+        [title]="collapsed() ? dashboard.label : ''"
       >
-        <i class="fa-solid {{ dataset.icon }}" aria-hidden="true"></i>
+        <i class="fa-solid {{ dashboard.icon }}" aria-hidden="true"></i>
         @if (!collapsed()) {
-          <span>{{ dataset.label }}</span>
+          <span>{{ dashboard.label }}</span>
         }
       </a>
     }

@@ -1,4 +1,4 @@
-import { Bucket, DatasetConfig, Dimension, Granularity, Measure, Row } from './dashboard.model';
+import { Bucket, DashboardConfig, Dimension, Granularity, Measure, Row } from './dashboard.model';
 import {
   addDays,
   addMonths,
@@ -11,7 +11,7 @@ import {
 export const COUNT_ID = 'count';
 export const OTHER = 'Other';
 
-/** Stands in when a dataset has nothing to group by */
+/** Stands in when a dashboard has nothing to group by */
 export const UNGROUPED: Dimension<any> = {
   id: 'ungrouped',
   label: 'Total',
@@ -39,7 +39,7 @@ const mean = (values: number[]) => sum(values) / values.length;
 const totalOf = (rows: Row[], measure: string) => sum(rows.map((row) => row.values[measure]));
 
 /** The configured measures at least one record has, followed by the record count. */
-export function availableMeasures<T>(config: DatasetConfig<T>, records: T[]): Measure<T>[] {
+export function availableMeasures<T>(config: DashboardConfig<T>, records: T[]): Measure<T>[] {
   const count: Measure<T> = {
     id: COUNT_ID,
     label: `Number of ${config.noun.many}`,
@@ -50,7 +50,7 @@ export function availableMeasures<T>(config: DatasetConfig<T>, records: T[]): Me
   return [...used, count];
 }
 
-export function toRows<T>(config: DatasetConfig<T>, records: T[]): Row<T>[] {
+export function toRows<T>(config: DashboardConfig<T>, records: T[]): Row<T>[] {
   return records
     .map((raw) => ({
       raw,

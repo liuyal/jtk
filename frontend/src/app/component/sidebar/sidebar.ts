@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { DATASETS } from '../../datasets';
+import { DASHBOARDS } from '../../view/dashboards';
 
 /** Links to every dashboard. Collapsed, only their icons remain. */
 @Component({
@@ -14,5 +14,5 @@ export class SidebarComponent {
   readonly collapsed = input(false);
   readonly toggle = output<void>();
 
-  protected readonly datasets = DATASETS;
+  protected readonly dashboards = DASHBOARDS;
 }

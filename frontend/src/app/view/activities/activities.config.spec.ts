@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Activity } from '../services/activity.service';
-import { ACTIVITIES } from './activities.dataset';
+import { Activity } from './activity.service';
+import { ACTIVITIES_CONFIG } from './activities.config';
 
-const { toForm, update } = ACTIVITIES.editing!;
+const { toForm, update } = ACTIVITIES_CONFIG.editing!;
 
 const activity: Activity = {
   _id: 'some-id',

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Observable } from 'rxjs';
-import { FormField } from '../../dashboard/dashboard.model';
+import { FormField } from '../../shared/dashboard/dashboard.model';
 import { ModalComponent } from '../modal/modal.component';
 
 /** Popup to add or edit a record */

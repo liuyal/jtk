@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { DATASETS } from './datasets';
+import { DASHBOARDS } from './view/dashboards';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -18,9 +18,9 @@ describe('App', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
-  it('links every dataset in the sidebar, also when collapsed', async () => {
+  it('links every dashboard in the sidebar, also when collapsed', async () => {
     const links = () => [...element.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
-    const expected = DATASETS.map(({ id }) => `/${id}`);
+    const expected = DASHBOARDS.map(({ id }) => `/${id}`);
 
     await render();
     expect(links()).toEqual(expected);

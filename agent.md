@@ -38,27 +38,30 @@ other source file to trigger a rebuild.
 
 | Path in `frontend/src/app/` | What |
 | --- | --- |
-| `datasets/` | One config per type of data, registered in `index.ts` |
-| `dashboard/dashboard.model.ts` | The `DatasetConfig` contract |
-| `dashboard/dashboard.data.ts` | Filtering and statistics as pure functions |
-| `dashboard/dashboard.dates.ts` | Calendar arithmetic on `YYYY-MM-DD` strings |
-| `dashboard/dashboard.charts.ts` | ECharts options and colours |
-| `view/dashboard/` | The one dashboard view every dataset uses |
-| `component/` | Reusable pieces that know nothing about datasets |
-| `services/` | API clients |
+| `view/dashboards.ts` | The list of dashboards behind the routes and sidebar links |
+| `view/activities/` | The activities dashboard: page, config and API client |
+| `shared/dashboard/dashboard.ts` | The template every dashboard uses |
+| `shared/dashboard/dashboard.model.ts` | The `DashboardConfig` contract |
+| `shared/dashboard/dashboard.data.ts` | Filtering and statistics as pure functions |
+| `shared/dashboard/dashboard.dates.ts` | Calendar arithmetic on `YYYY-MM-DD` strings |
+| `shared/dashboard/dashboard.charts.ts` | ECharts options and colours |
+| `component/` | Small building blocks, such as the table, popups and sidebar |
 
-### Adding a dataset (bank transactions, electricity, ...)
+### Adding a dashboard (bank transactions, electricity, ...)
 
-1. Add a service that returns all records.
-2. Add `datasets/<name>.dataset.ts` exporting a `DatasetConfig`. `activities.dataset.ts` is the
-   full example, and `view/dashboard/dashboard.spec.ts` has a small bank transaction one.
-3. Add it to `DATASETS` in `datasets/index.ts`. The route and sidebar link follow from that.
+1. Create `view/<name>/` with a service that returns all records and a `<name>.config.ts` exporting a
+   `DashboardConfig`. `view/activities/` is the full example, and `shared/dashboard/dashboard.spec.ts`
+   has a small bank transaction config.
+2. Add a page component that passes the config to `<app-dashboard>`, like `activities.ts`. Anything only
+   that dashboard needs can go around it.
+3. Add it to `DASHBOARDS` in `view/dashboards.ts`. The route and sidebar link follow from that, and its
+   code is only downloaded once opened.
 
-The dashboard itself should not need changes. Never put dataset specific code in `dashboard/`,
-`view/dashboard/` or `component/`.
+The template itself should not need changes. Never put code for one kind of data in `shared/` or
+`component/`.
 
-- Set `create` to offer a `+` button with a popup form. List its fields and turn the entered text into a
-  record in `save`.
+- Set `editing` to offer adding, editing and deleting through popups. It lists the form fields and
+  converts between form texts and records.
 - Measures are summed. Something like an account balance or a pace needs new aggregation first.
 - Use separate positive measures for money in and out. The breakdown and calendar skip negatives.
 - Leave `higherIsBetter` unset for a neutral trend, or set it to `false` for spending or kWh.
@@ -96,5 +99,7 @@ The dashboard itself should not need changes. Never put dataset specific code in
 - **2026-12-26**: Built the dashboard template with activities as its first dataset: filters,
   sortable table, weekly/monthly/yearly averages and trends, breakdown, year comparison, calendar,
   weekdays, highlights and upcoming events. Checked against the real API and a separate calculation.
-- **2026-12-26**: Red accent, acorn favicon, collapsible sidebar for the dashboard links, and a popup to
-  add activities.
+- **2026-12-26**: Red accent, acorn favicon, collapsible sidebar for the dashboard links, and popups to
+  add, edit and delete activities.
+- **2026-12-26**: Moved everything about activities to `view/activities/` and the template to
+  `shared/dashboard/`, to make room for more dashboards.

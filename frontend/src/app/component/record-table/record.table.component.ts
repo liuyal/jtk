@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { Column, Row } from '../../dashboard/dashboard.model';
+import { Column, Row } from '../../shared/dashboard/dashboard.model';
 import { EmptyStateComponent } from '../empty-state/empty.state.component';
 import { PaginationComponent } from '../pagination/pagination.component';
 import { RowMenuComponent } from '../row-menu/row.menu.component';

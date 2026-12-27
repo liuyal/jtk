@@ -1,8 +1,8 @@
 import { inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
-import { todayIso } from '../dashboard/dashboard.dates';
-import { DatasetConfig } from '../dashboard/dashboard.model';
-import { Activity, ActivityService, NewActivity } from '../services/activity.service';
+import { todayIso } from '../../shared/dashboard/dashboard.dates';
+import { DashboardConfig } from '../../shared/dashboard/dashboard.model';
+import { Activity, ActivityService, NewActivity } from './activity.service';
 
 const KM_PER_MILE = 1.609344;
 const METRES_PER_FOOT = 0.3048;
@@ -72,10 +72,7 @@ function update(activity: Activity, values: Record<string, string>): Observable<
   return inject(ActivityService).update(activity._id, isDefault ? { title, ...changes } : changes);
 }
 
-export const ACTIVITIES: DatasetConfig<Activity> = {
-  id: 'activities',
-  label: 'Activities',
-  icon: 'fa-person-running',
+export const ACTIVITIES_CONFIG: DashboardConfig<Activity> = {
   noun: { one: 'Activity', many: 'Activities' },
   load: () => inject(ActivityService).getAll(),
   editing: {

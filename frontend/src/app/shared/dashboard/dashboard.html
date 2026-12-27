@@ -1,7 +1,7 @@
 @if (form(); as form) {
   <app-record-form
     [heading]="form.heading"
-    [fields]="dataset().editing!.fields"
+    [fields]="config().editing!.fields"
     [record]="form.record"
     [save]="form.save"
     (saved)="onChanged()"
@@ -27,17 +27,17 @@
 <div class="dashboard">
   @if (records() === null) {
     @if (failed()) {
-      <app-error-state [message]="'Could not load ' + dataset().noun.many">
+      <app-error-state [message]="'Could not load ' + config().noun.many">
         <button type="button" class="btn" [disabled]="loading()" (click)="load()">Try again</button>
       </app-error-state>
     } @else {
       <app-loader></app-loader>
     }
   } @else if (records()!.length === 0) {
-    <app-empty-state [message]="'No ' + dataset().noun.many + ' yet'">
-      @if (dataset().editing) {
+    <app-empty-state [message]="'No ' + config().noun.many + ' yet'">
+      @if (config().editing) {
         <button type="button" class="btn btn-primary" (click)="popup.set({ type: 'create' })">
-          Add {{ dataset().noun.one }}
+          Add {{ config().noun.one }}
         </button>
       }
     </app-empty-state>
@@ -60,7 +60,7 @@
           [attr.aria-pressed]="tab() === 'records'"
           (click)="tab.set('records')"
         >
-          All {{ dataset().noun.many }}
+          All {{ config().noun.many }}
         </button>
       </div>
 
@@ -134,12 +134,12 @@
           Reset
         </button>
       }
-      @if (tab() === 'records' && dataset().editing) {
+      @if (tab() === 'records' && config().editing) {
         <button
           type="button"
           class="btn btn-small btn-primary add"
-          [title]="'Add ' + dataset().noun.one"
-          [attr.aria-label]="'Add ' + dataset().noun.one"
+          [title]="'Add ' + config().noun.one"
+          [attr.aria-label]="'Add ' + config().noun.one"
           (click)="popup.set({ type: 'create' })"
         >
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -150,16 +150,16 @@
     @if (tab() === 'records') {
       <app-record-table
         [rows]="tableRows()"
-        [columns]="dataset().columns"
+        [columns]="config().columns"
         [colorOf]="colorOf()"
-        [editable]="!!dataset().editing"
+        [editable]="!!config().editing"
         [filter]="filterState()"
         (edit)="popup.set({ type: 'edit', record: $event })"
         (remove)="popup.set({ type: 'delete', record: $event })"
       ></app-record-table>
     } @else {
       @if (visible().length === 0) {
-        <app-empty-state [message]="'No ' + dataset().noun.many + ' match these filters'">
+        <app-empty-state [message]="'No ' + config().noun.many + ' match these filters'">
         </app-empty-state>
       } @else {
         <div class="tiles">
@@ -182,9 +182,9 @@
           }
           @if (measure().id !== countId) {
             <app-stat-tile
-              [label]="'Average per ' + dataset().noun.one"
+              [label]="'Average per ' + config().noun.one"
               [value]="total().perRecord"
-              [note]="'over ' + visible().length + ' ' + dataset().noun.many"
+              [note]="'over ' + visible().length + ' ' + config().noun.many"
             ></app-stat-tile>
           }
           <app-stat-tile
