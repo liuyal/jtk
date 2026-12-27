@@ -40,6 +40,7 @@ other source file to trigger a rebuild.
 | --- | --- |
 | `view/dashboards.ts` | The list of dashboards behind the routes and sidebar links |
 | `view/activities/` | The activities dashboard: page, config and API client |
+| `view/transactions/` | Placeholder page for the transactions dashboard, no data yet |
 | `shared/dashboard/dashboard.ts` | The template every dashboard uses |
 | `shared/dashboard/dashboard.model.ts` | The `DashboardConfig` contract |
 | `shared/dashboard/dashboard.data.ts` | Filtering and statistics as pure functions |

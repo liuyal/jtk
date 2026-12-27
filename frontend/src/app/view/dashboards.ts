@@ -18,4 +18,10 @@ export const DASHBOARDS: DashboardLink[] = [
     icon: 'fa-person-running',
     load: () => import('./activities/activities').then((m) => m.Activities),
   },
+  {
+    id: 'transactions',
+    label: 'Transactions',
+    icon: 'fa-credit-card',
+    load: () => import('./transactions/transactions').then((m) => m.Transactions),
+  },
 ];
