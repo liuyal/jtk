@@ -7,3 +7,6 @@
 [submodule "docker/alpine"]
 	path = docker/alpine
 	url = https://github.com/liuyal/alpine-sandbox.git
+[submodule "docker/angular-nginx"]
+	path = docker/angular-nginx
+	url = https://github.com/liuyal/angular-nginx-sandbox
