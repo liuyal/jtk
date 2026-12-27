@@ -1,4 +1,4 @@
-# Frontend
+# JTK
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.1.
 
@@ -6,7 +6,7 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 Every dashboard has its own folder in `src/app/view/` and uses the shared template in `src/app/shared/dashboard/`. Activities is the first. See [agent.md](../agent.md) for the structure and how to add another.
 
-![Activities dashboard with sample data](docs/dashboard.png)
+![Activities dashboard with sample data](frontend/docs/dashboard.png)
 
 ## Running with Docker
 
