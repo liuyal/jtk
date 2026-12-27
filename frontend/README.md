@@ -6,6 +6,50 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 Every dashboard has its own folder in `src/app/view/` and uses the shared template in `src/app/shared/dashboard/`. Activities is the first. See [agent.md](../agent.md) for the structure and how to add another.
 
+![Activities dashboard with sample data](docs/dashboard.png)
+
+## Running with Docker
+
+[`docker/setup.sh`](../docker/setup.sh) builds and starts the frontend, backend and MongoDB containers. It needs Docker with the Compose plugin and Bash.
+
+1. From the repository root, pull the submodules, which contain the Dockerfiles and Python requirements:
+
+   ```bash
+   git submodule update --init --recursive
+   ```
+
+2. Create `env/.env`. It is not in git, and the backend does not start without it. It can be empty, in which case the defaults match the MongoDB container.
+
+3. Build the images and start the containers. The script uses relative paths, so run it from `docker/`:
+
+   ```bash
+   cd docker
+   bash setup.sh --build --start
+   ```
+
+| Service | Address |
+| --- | --- |
+| Dashboard | `https://localhost` or `http://localhost:8080` |
+| API docs | `http://localhost:5000/api/v1/docs` |
+| MongoDB | `localhost:27017` |
+
+The browser warns about the HTTPS certificate because it is self-signed. It is generated in `certs/ssl/` on the first start if there is none.
+
+Options can be combined:
+
+| Option | What it does |
+| --- | --- |
+| `-b`, `--build` | Build the images. Needed again after changing the frontend |
+| `-s`, `--start` | Start the containers |
+| `-f`, `--force-recreate` | With `--start`, recreate the containers even if nothing changed |
+| `-p`, `--stop` | Stop and remove **all** containers |
+| `-c`, `--clean` | Same as `--stop`, and also delete all unused images, networks, volumes and build cache |
+| `-h`, `--help` | Show the help |
+
+> **Warning:** `--stop` and `--clean` affect every Docker container on the machine, not only the ones from this project. To stop only this project, run `docker compose down` from `docker/`.
+
+The database is stored in `/datadrive/mongodb` on the host, so it survives all of these.
+
 ## Development server
 
 The backend has to be running on port 5000 (set in `src/environments/environment.ts`). Then run:
