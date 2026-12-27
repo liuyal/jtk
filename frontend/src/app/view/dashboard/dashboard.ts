@@ -62,6 +62,7 @@ import {
   daysBetween,
   formatDate,
   formatPeriod,
+  formatSpan,
   todayIso,
 } from '../../dashboard/dashboard.dates';
 import { DatasetConfig, Dimension, Granularity } from '../../dashboard/dashboard.model';
@@ -415,6 +416,9 @@ export class Dashboard implements OnInit {
         granularity === 'week'
           ? formatDate(start, { day: 'numeric', month: 'short', year: '2-digit' })
           : formatPeriod(start, granularity),
+      ),
+      headings: buckets.map(({ start, end }) =>
+        granularity === 'week' ? formatSpan(start, end) : formatPeriod(start, granularity),
       ),
       series: this.groups().map(({ name, rows, color }) => ({
         name,

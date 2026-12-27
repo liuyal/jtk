@@ -80,13 +80,15 @@ function axisStyle() {
 /** Stacked bars per period with a moving average on top. Unfinished periods are faded. */
 export function trendOption(data: {
   labels: string[];
+  /** Tooltip headings, where there is room for more than the axis labels */
+  headings: string[];
   series: ChartSeries[];
   unfinished: boolean[];
   movingAverage: { name: string; values: (number | null)[] } | null;
   average: number | null;
   format: Format;
 }): EChartsCoreOption {
-  const { labels, series, unfinished, movingAverage, average, format } = data;
+  const { labels, headings, series, unfinished, movingAverage, average, format } = data;
   const totals = labels.map((_, i) => series.reduce((sum, s) => sum + s.values[i], 0));
 
   const bars = series.map((s) => ({
@@ -145,7 +147,11 @@ export function trendOption(data: {
     tooltip: {
       ...tooltip(),
       trigger: 'axis',
-      axisPointer: { type: 'shadow' },
+      axisPointer: {
+        type: 'shadow',
+        // Also provides the heading of the tooltip
+        label: { formatter: ({ value }: { value: string }) => headings[labels.indexOf(value)] },
+      },
       // The moving average has gaps, which arrive as undefined
       valueFormatter: (value?: number | null) => (typeof value === 'number' ? format(value) : '-'),
     },

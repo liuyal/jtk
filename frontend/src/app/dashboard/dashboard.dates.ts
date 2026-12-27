@@ -67,6 +67,13 @@ export function formatDate(iso: string, options?: Intl.DateTimeFormatOptions): s
   }).format(parse(iso));
 }
 
+/** "Oct 19 - 25", or "Sep 28 - Oct 04" across two months */
+export function formatSpan(from: string, to: string): string {
+  const month = (iso: string) => formatDate(iso, { month: 'short' });
+  const end = from.slice(0, 7) === to.slice(0, 7) ? '' : `${month(to)} `;
+  return `${month(from)} ${from.slice(8)} - ${end}${to.slice(8)}`;
+}
+
 export function formatPeriod(start: string, granularity: Granularity): string {
   switch (granularity) {
     case 'week':
