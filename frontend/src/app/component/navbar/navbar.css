@@ -20,14 +20,9 @@
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 34px;
   height: 34px;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--bg);
-  font-size: 20px;
 }
 
 .brand h1 {
