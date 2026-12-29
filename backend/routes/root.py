@@ -23,6 +23,7 @@ from backend.app.app_def import (
     DBTarget,
     DB_RESET_TOKEN,
     DB_ACTIVITY,
+    DB_TRANSACTION,
     DB_ALL
 )
 from backend.app.cache import cache_clear_all
@@ -35,11 +36,14 @@ logger = logging.getLogger(__name__)
 def db_selection(db_name: DBTarget):
     """ Helper function to select the database based on the db_name parameter. """
 
-    if db_name == DBTarget.ACTIVITY:
+    if db_name == DBTarget.ALL:
+        return DB_ALL
+
+    elif db_name == DBTarget.ACTIVITY:
         return [DB_ACTIVITY]
 
-    elif db_name == DBTarget.ALL:
-        return DB_ALL
+    elif db_name == DBTarget.TRANSACTION:
+        return [DB_TRANSACTION]
 
     else:
         raise ValueError(f"Invalid db_target value: {db_name}")
@@ -68,9 +72,7 @@ async def root_api(request: Request):
 @router.post(f"/api/{API_VERSION}/db-reset",
              tags=["root"],
              status_code=status.HTTP_204_NO_CONTENT)
-async def reset_database(request: Request,
-                         db_name: DBTarget,
-                         db_reset_token: str):
+async def reset_database(request: Request, db_name: DBTarget, db_reset_token: str):
     """ Root endpoint to reset server database. """
 
     if db_reset_token != DB_RESET_TOKEN:

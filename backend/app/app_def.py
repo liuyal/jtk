@@ -20,6 +20,7 @@ UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
 class DBTarget(str, Enum):
     ACTIVITY = "ACTIVITY"
+    TRANSACTION = "TRANSACTION"
     ALL = "ALL"
 
 
@@ -40,7 +41,6 @@ class DBCollection:
 class DB:
     name: str
     collections: list[DBCollection]
-
 
 
 # Global Constants
@@ -67,21 +67,28 @@ MONGODB_PASS = os.getenv("MONGODB_PASS", "password").strip()
 MONGODB_URL = f"mongodb://{MONGODB_USER}:{MONGODB_PASS}@{MONGODB_HOST}:{MONGODB_PORT}"
 
 # DB Constants
-DB_CORE = "JTK"
+DB_CORE = "jtk"
 DB_NAME_ACTIVITY = f"{DB_CORE}-activity"
-DB_RESET_TOKEN = os.getenv("DB_RESET_TOKEN", "default").strip()
+DB_NAME_TRANSACTION = f"{DB_CORE}-transaction"
+DB_RESET_TOKEN = os.getenv("MONGODB_RESET_TOKEN", "default").strip()
 
 # DB COLLECTIONS
 DB_COLLECTION_ACTIVITY = DBCollection(name="activity")
+DB_COLLECTION_TRANSACTION = DBCollection(name="transaction")
 
 # DB dataclass instances
 DB_ACTIVITY = DB(
     name=DB_NAME_ACTIVITY,
     collections=[DB_COLLECTION_ACTIVITY]
 )
+DB_TRANSACTION = DB(
+    name=DB_NAME_TRANSACTION,
+    collections=[DB_COLLECTION_TRANSACTION]
+)
 
 # DB Mapping
-DB_ALL = [DB_ACTIVITY]
+DB_ALL = [DB_ACTIVITY, DB_TRANSACTION]
 
 # Cache Constants
 CACHE_KEY_ACTIVITY = "activity:"
+CACHE_KEY_TRANSACTION = "transaction:"

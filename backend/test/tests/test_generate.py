@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.app.app_def import DBTarget
 from .test_base import BaseTest
 
 
@@ -20,7 +21,7 @@ class TestActivitiesGenerate(BaseTest):
 
     def test_activities_generate(self, request):
         logging.info(f"--- Starting test: {request.node.name} ---")
-        self.__class__.reset_db()
+        self.__class__.reset_db(DBTarget.ACTIVITY.value)
         session = self.__class__.session
 
         activity_fields = {
@@ -48,4 +49,14 @@ class TestActivitiesGenerate(BaseTest):
                         response = session.post(f"{self.__class__.url}/activities", json=payload)
                         assert response.status_code == 201, response.content
 
+        logging.info(f"--- Test: {request.node.name} Complete ---")
+
+
+@pytest.mark.order(2)
+class TestTransactionGenerate(BaseTest):
+
+    def test_transaction_generate(self, request):
+        logging.info(f"--- Starting test: {request.node.name} ---")
+        self.__class__.reset_db(DBTarget.TRANSACTION.value)
+        session = self.__class__.session
         logging.info(f"--- Test: {request.node.name} Complete ---")

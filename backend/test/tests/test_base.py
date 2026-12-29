@@ -10,6 +10,8 @@ import logging
 import pytest
 import requests
 
+from backend.app.app_def import DB_RESET_TOKEN
+
 
 class BaseTest:
     """Base class for backend tests."""
@@ -37,8 +39,8 @@ class BaseTest:
         cls.session.close()
 
     @classmethod
-    def reset_db(cls):
+    def reset_db(cls, db_name: str = "ALL"):
         """Reset the database"""
 
-        response = cls.session.post(f"{cls.url}/db-reset", params={"db_name": "ALL", "db_reset_token": "1234"})
+        response = cls.session.post(f"{cls.url}/db-reset", params={"db_name": db_name, "db_reset_token": DB_RESET_TOKEN})
         assert response.status_code == 204

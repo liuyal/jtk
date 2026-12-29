@@ -5,7 +5,11 @@
 # License: MIT
 # ================================================================
 
-from tests.test_activity_generate import TestActivitiesGenerate
+from tests.test_generate import (
+    TestActivitiesGenerate,
+    TestTransactionGenerate
+)
 
 if __name__ == '__main__':
-    generate_tests = TestActivitiesGenerate()
+    activity_test = TestActivitiesGenerate()
+    transaction_test = TestTransactionGenerate()

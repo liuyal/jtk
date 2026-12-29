@@ -21,7 +21,7 @@ show_help() {
   echo
 }
 
-CONTAINER_NAMES=(JTK-frontend JTK-backend mongodb)
+CONTAINER_NAMES=(jtk-frontend jtk-backend mongodb)
 
 # Load environment variables from .env file if it exists
 if [ -f ../env/.env ]; then
@@ -87,17 +87,16 @@ if [[ -n "$BUILD_FLAG" ]]; then
   echo "Building docker images..."
   # Stage the alpine build context so the real env/requirements.txt replaces
   # the template without modifying the alpine submodule
-  rm -rf .build/alpine
-  mkdir -p .build
-  cp -r alpine/docker .build/alpine
-  cp ../env/requirements.txt .build/alpine/requirements.txt
-  docker compose -f docker-compose.yml build
+  rm -rf .build/alpine || exit $?
+  mkdir -p .build || exit $?
+  cp -r alpine/docker .build/alpine || exit $?
+  cp ../env/requirements.txt .build/alpine/requirements.txt || exit $?
+  docker compose -f docker-compose.yml build || exit $?
 fi
-
 
 if [[ -n "$START_FLAG" ]]; then
   echo "Starting Docker containers..."
-  docker compose -f docker-compose.yml up -d $FORCE_RECREATE_FLAG
+  docker compose -f docker-compose.yml up -d $FORCE_RECREATE_FLAG || exit $?
   echo "Access the application at: https://localhost"
   echo "Access the API documentation at: http://localhost:5000/api/v1/docs#"
 fi
