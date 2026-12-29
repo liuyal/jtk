@@ -1,3 +1,10 @@
+# ================================================================
+# JTK Data Processing
+# Description: Processing scripts for JTK application data.
+# Author: Jerry
+# License: MIT
+# ================================================================
+
 import argparse
 import csv
 import json
@@ -24,6 +31,9 @@ MC_TXN_RE = re.compile(rf"^({MONTHS.upper()}) (\d{{1,2}}) ({MONTHS.upper()}) (\d
 MC_AMOUNT_RE = re.compile(r"^-?\$[\d,]+\.\d{2}$")
 MC_REF_RE = re.compile(r"^\d{15,}$")
 MC_NOISE_RE = re.compile(r"^(\d+ OF \d+$|STATEMENT FROM|RBC.{0,3} .*Mastercard|\d{4} \d{2}\*\* |.* - (PRIMARY|AUTHORIZED))")
+
+OUTPUT_PATH = pathlib.Path(__file__).parent / "output" / "transactions"
+OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
 
 
 def money(s):
@@ -63,7 +73,7 @@ def parse_activity(text):
     end = datetime.strptime(period.group(2), "%B %d, %Y")
 
     rows = []
-    group = []  # rows seen since the last printed balance
+    group = []
     balance = None
     date = None
     in_table = False
@@ -137,7 +147,6 @@ def parse_mastercard(text):
             continue
         if not in_table or not line or MC_NOISE_RE.match(line):
             continue
-
         m = MC_TXN_RE.match(line)
         if m:
             month = datetime.strptime(m.group(1), "%b").month
@@ -181,25 +190,27 @@ def load_pdfs(root):
     return texts
 
 
-def save_transactions(pdf_folders,
-                      output_folder):
+def save_transactions(pdf_folders: pathlib.Path,
+                      output_folder: pathlib.Path,
+                      transaction_type: str):
     """Save transactions to JSON and CSV files."""
-
+    output_folder.mkdir(exist_ok=True, parents=True)
     transactions = {}
-
     for path, text in load_pdfs(pdf_folders).items():
         rows = parse_statement(text)
         if rows is None:
             print(f"Skipped {path}: no 'From <date> to <date>' statement period found")
             continue
+
         print(f"{os.path.basename(path)}: {len(rows)} transactions")
+
         for r in rows:
-            print(r)
             if str(r["date"]) not in transactions:
                 transactions[str(r["date"])] = []
             transactions[str(r["date"])].append(r)
+            # print(r)
 
-    with open(output_folder / "transactions.json", "w") as f:
+    with open(output_folder / f"transactions_{transaction_type}.json", "w") as f:
         json.dump(transactions, f, default=str)
 
     by_year = {}
@@ -208,12 +219,12 @@ def save_transactions(pdf_folders,
 
     fields = ["date", "description", "withdrawal", "deposit", "balance"]
     for year, rows in by_year.items():
-        with open(output_folder / f"transactions_{year}.csv", "w", newline="", encoding="utf-8") as f:
+        filename = f"transactions_{transaction_type}_{year}.csv"
+        with open(output_folder / filename, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()
             writer.writerows(rows)
-
-        print(f"transactions_{year}.csv: {len(rows)} rows")
+        print(f"{filename}: {len(rows)} rows")
 
 
 if __name__ == "__main__":
@@ -223,7 +234,8 @@ if __name__ == "__main__":
 
     statement_types = ["Savings", "Chequing", "MasterCard"]
     for statement_type in statement_types:
-        pdf_folder = rf"{args.folder}\{statement_type}"
-        output_folder = pathlib.Path(f"statements/{statement_type}")
-        output_folder.mkdir(exist_ok=True, parents=True)
-        save_transactions(pdf_folder, output_folder)
+        save_transactions(
+            rf"{args.folder}\{statement_type}",
+            OUTPUT_PATH / statement_type,
+            statement_type.lower()
+        )

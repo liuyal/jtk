@@ -1,6 +1,6 @@
 # ================================================================
-# JFT API
-# Description: FastAPI backend for the JFT application.
+# JTK API
+# Description: FastAPI backend for the JTK application.
 # Author: Jerry
 # License: MIT
 # ================================================================
@@ -46,8 +46,8 @@ parser = build_parser()
 args = parser.parse_args()
 
 app = FastAPI(
-    title="JFT",
-    description="API spec for JFT application",
+    title="JTK",
+    description="API spec for JTK application",
     version="0.1.0",
     docs_url=f"/api/{API_VERSION}/docs",
     redoc_url=f"/api/{API_VERSION}/redoc",

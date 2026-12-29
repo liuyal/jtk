@@ -1,6 +1,6 @@
 # ================================================================
-# JFT API
-# Description: FastAPI backend test script for the JFT application.
+# JTK API
+# Description: FastAPI backend test script for the JTK application.
 # Author: Jerry
 # License: MIT
 # ================================================================

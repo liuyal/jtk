@@ -1,6 +1,6 @@
 # ================================================================
-# JFT API
-# Description: FastAPI backend for the JFT application.
+# JTK API
+# Description: FastAPI backend for the JTK application.
 # Author: Jerry
 # License: MIT
 # ================================================================
@@ -67,7 +67,7 @@ MONGODB_PASS = os.getenv("MONGODB_PASS", "password").strip()
 MONGODB_URL = f"mongodb://{MONGODB_USER}:{MONGODB_PASS}@{MONGODB_HOST}:{MONGODB_PORT}"
 
 # DB Constants
-DB_CORE = "jft"
+DB_CORE = "JTK"
 DB_NAME_ACTIVITY = f"{DB_CORE}-activity"
 DB_RESET_TOKEN = os.getenv("DB_RESET_TOKEN", "default").strip()
 

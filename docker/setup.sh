@@ -21,7 +21,7 @@ show_help() {
   echo
 }
 
-CONTAINER_NAMES=(jft-frontend jft-backend mongodb)
+CONTAINER_NAMES=(JTK-frontend JTK-backend mongodb)
 
 # Load environment variables from .env file if it exists
 if [ -f ../env/.env ]; then

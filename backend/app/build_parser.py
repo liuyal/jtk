@@ -1,6 +1,6 @@
 # ================================================================
-# JFT API
-# Description: FastAPI backend for the JFT application.
+# JTK API
+# Description: FastAPI backend for the JTK application.
 # Author: Jerry
 # License: MIT
 # ================================================================
@@ -16,7 +16,7 @@ def build_parser():
     """ Build argument parser. """
 
     parser = argparse.ArgumentParser(
-        description='JFT FastAPI Backend'
+        description='JTK FastAPI Backend'
     )
     parser.add_argument(
         '--host',
@@ -34,7 +34,7 @@ def build_parser():
         '-o', '--output',
         dest='output',
         default=TMP_DIR,
-        help='Set tmp output directory (default: jft/backend/tmp)'
+        help='Set tmp output directory (default: JTK/backend/tmp)'
     )
     parser.add_argument(
         '--debug',
