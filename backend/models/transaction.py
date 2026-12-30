@@ -55,8 +55,8 @@ class TransactionBase(BaseModel):
 
     date: DateStr
     transaction_type: TransactionType
-    from_account: str | None = Field(alias="fromAccount", default=None)
-    to_account: str | None = Field(alias="toAccount", default=None)
+    from_account: str | None = Field(default=None)
+    to_account: str | None = Field(default=None)
     amount: float = Field(gt=0, allow_inf_nan=False)
     category: CategoryStr
     note: Note
@@ -78,8 +78,8 @@ class TransactionUpdate(TransactionBase):
     """Request body for updating a transaction."""
     date: DateStr | None = None
     transaction_type: TransactionType | None = None
-    from_account: str | None = Field(default=None, alias="fromAccount")
-    to_account: str | None = Field(default=None, alias="toAccount")
+    from_account: str | None = Field(default=None)
+    to_account: str | None = Field(default=None)
     amount: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     category: CategoryStr | None = None
     note: Note | None = None

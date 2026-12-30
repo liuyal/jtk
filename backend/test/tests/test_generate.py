@@ -59,4 +59,25 @@ class TestTransactionGenerate(BaseTest):
         logging.info(f"--- Starting test: {request.node.name} ---")
         self.__class__.reset_db(DBTarget.TRANSACTION.value)
         session = self.__class__.session
+
+        transaction_fields = {
+            "date",
+            "type",
+            "from",
+            "to",
+            "amount",
+            "category"
+        }
+
+        file_folder = Path(__file__).resolve().parents[3] / "data" / "output" / "transactions" / "ledger.json"
+        with open(file_folder, "r", encoding="utf-8") as f:
+            for i in json.load(f)["transactions"]:
+                payload = {k: v for k, v in i.items() if k in transaction_fields}
+                payload["transaction_type"] = payload.pop("type")
+                payload["from_account"] = payload.pop("from")
+                payload["to_account"] = payload.pop("to")
+                payload["note"] = payload.get("category","")
+                response = session.post(f"{self.__class__.url}/transactions", json=payload)
+                assert response.status_code == 201, response.content
+
         logging.info(f"--- Test: {request.node.name} Complete ---")
