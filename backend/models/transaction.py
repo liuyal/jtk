@@ -29,6 +29,7 @@ class TransactionType(str, Enum):
     INCOME = "INCOME"
     EXPENSE = "EXPENSE"
     TRANSFER = "TRANSFER"
+    REVIEW = "REVIEW"
 
 
 def _check_calendar_date(value: str) -> str:
