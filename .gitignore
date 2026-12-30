@@ -11,4 +11,5 @@ env/.env
 **/.env
 **/statements
 **/output
+data/transfer_overrides.json
 
