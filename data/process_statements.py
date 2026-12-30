@@ -8,12 +8,13 @@
 import argparse
 import csv
 import json
+import logging
 import os
 import pathlib
 import re
 from collections import Counter
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from itertools import product
 
 from dotenv import dotenv_values
@@ -26,139 +27,43 @@ OPENING_RE = re.compile(rf"Opening Balance\s+(\$?{AMOUNT})")
 DATE_RE = re.compile(rf"^(\d{{1,2}}) ({MONTHS})\s+(.*)$")
 TWO_RE = re.compile(rf"^(.*?)\s*({AMOUNT})\s+({AMOUNT})$")
 ONE_RE = re.compile(rf"^(.*?\S)\s+({AMOUNT})$")
-PAGE_NOISE_RE = re.compile(
-    r"^(\d+ of \d+|Please check this Account Statement|Details of your account activity)")
-ETRANSFER_HEADER_RE = re.compile(
-    r"^e[\s-]?transfer\s+(?:sent|received)(?:\s+.*)?$", re.I
-)
-MC_PERIOD_RE = re.compile(
-    rf"STATEMENT FROM ({MONTHS.upper()}) \d{{1,2}}(?:, \d{{4}})? "
-    rf"TO ({MONTHS.upper()}) \d{{1,2}}, (\d{{4}})"
-)
+PAGE_NOISE_RE = re.compile(r"^(\d+ of \d+|Please check this Account Statement|Details of your account activity)")
+ETRANSFER_HEADER_RE = re.compile(r"^e[\s-]?transfer\s+(?:sent|received)(?:\s+.*)?$", re.I)
+MC_PERIOD_RE = re.compile(rf"STATEMENT FROM ({MONTHS.upper()}) \d{{1,2}}(?:, \d{{4}})? TO ({MONTHS.upper()}) \d{{1,2}}, (\d{{4}})")
 MC_PREV_RE = re.compile(r"PREVIOUS ACCOUNT BALANCE\s+(-?\$?[\d,]+\.\d{2})", re.I)
 MC_HEADER_RE = re.compile(r"^(TRANSACTION POSTING ACTIVITY|DATE ACTIVITY DESCRIPTION)")
-MC_TXN_RE = re.compile(
-    rf"^({MONTHS.upper()}) (\d{{1,2}}) ({MONTHS.upper()}) (\d{{1,2}}) (.*)$"
-)
+MC_TXN_RE = re.compile(rf"^({MONTHS.upper()}) (\d{{1,2}}) ({MONTHS.upper()}) (\d{{1,2}}) (.*)$")
 MC_AMOUNT_RE = re.compile(r"^-?\$[\d,]+\.\d{2}$")
 MC_REF_RE = re.compile(r"^\d{15,}$")
-MC_NOISE_RE = re.compile(
-    r"^(\d+ OF \d+$|STATEMENT FROM|RBC.{0,3} .*Mastercard|"
-    r"\d{4} \d{2}\*\* |.* - (PRIMARY|AUTHORIZED))"
-)
+MC_NOISE_RE = re.compile(r"^(\d+ OF \d+$|STATEMENT FROM|RBC.{0,3} .*Mastercard|\d{4} \d{2}\*\* |.* - (PRIMARY|AUTHORIZED))")
 
 OUTPUT_PATH = pathlib.Path(__file__).parent / "output" / "transactions"
 OUTPUT_PATH.mkdir(parents=True, exist_ok=True)
 
 
-def load_account_config():
+def load_account_info():
     """Load statement folder names and their account types."""
 
     env_path = pathlib.Path(__file__).parent.parent / "env" / ".env"
     values = dotenv_values(env_path, encoding="utf-8-sig")
-    keys = (
+
+    keys = [
         "STATEMENT_SAVINGS_ACCOUNTS",
         "STATEMENT_CHEQUING_ACCOUNT",
         "STATEMENT_CREDIT_CARD_ACCOUNT",
-    )
+    ]
 
     # Process environment values take precedence over the local .env file.
     settings = {key: os.environ.get(key, values.get(key)) for key in keys}
     if any(not settings[key] for key in keys):
         raise ValueError(f"Set {', '.join(keys)} in {env_path} or the environment")
-
-    try:
-        savings = json.loads(settings["STATEMENT_SAVINGS_ACCOUNTS"])
-    except json.JSONDecodeError as error:
-        raise ValueError(
-            "STATEMENT_SAVINGS_ACCOUNTS must be a JSON array of folder names"
-        ) from error
-
-    if not isinstance(savings, list) or not savings:
-        raise ValueError("STATEMENT_SAVINGS_ACCOUNTS must be a non-empty JSON array")
-
-    chequing = settings["STATEMENT_CHEQUING_ACCOUNT"]
-    credit_card = settings["STATEMENT_CREDIT_CARD_ACCOUNT"]
-    folders = [*savings, chequing, credit_card]
-
-    invalid_folders = [
-        folder
-        for folder in folders
-        if (
-                not isinstance(folder, str)
-                or not folder.strip()
-                or folder != folder.strip()
-                or folder.endswith(".")
-                or any(char in folder for char in '\\/:*?"<>|')
-        )
-    ]
-
-    if invalid_folders:
-        raise ValueError("Statement accounts must be non-empty folder names")
-
-    if len({folder.casefold() for folder in folders}) != len(folders):
-        raise ValueError("Statement account folder names must be distinct")
-
-    if any(folder.casefold() == "credit card" for folder in [*savings, chequing]):
-        raise ValueError("'Credit Card' is reserved for the credit card ledger account")
+    savings = json.loads(str(settings["STATEMENT_SAVINGS_ACCOUNTS"]))
 
     return {
         **{folder: "Savings" for folder in savings},
-        chequing: "Chequing",
-        credit_card: "Credit Card",
+        settings["STATEMENT_CHEQUING_ACCOUNT"]: "Chequing",
+        settings["STATEMENT_CREDIT_CARD_ACCOUNT"]: "Credit Card",
     }
-
-
-#
-#
-def load_transaction_overrides():
-    """Load explicit classifications for exact source transaction identities."""
-
-    overrides_path = pathlib.Path(__file__).parent / "transfer_overrides.json"
-    if not overrides_path.exists():
-        return {}
-
-    with open(overrides_path, encoding="utf-8-sig") as file:
-        entries = json.load(file)
-
-    fields = {"date", "account", "description", "amount", "direction", "type"}
-    if not isinstance(entries, list):
-        raise ValueError(f"{overrides_path} must contain a JSON array")
-
-    overrides = {}
-    for entry in entries:
-        if (
-                not isinstance(entry, dict)
-                or set(entry) != fields
-                or not all(isinstance(entry[key], str) and entry[key] for key in fields)
-                or entry["direction"] not in ("withdrawal", "deposit")
-                or entry["type"] not in ("INCOME", "EXPENSE", "TRANSFER", "REVIEW")
-        ):
-            raise ValueError("Invalid transaction override entry")
-        if (
-                (entry["type"] == "INCOME" and entry["direction"] != "deposit")
-                or (entry["type"] == "EXPENSE" and entry["direction"] != "withdrawal")
-        ):
-            raise ValueError("Income overrides require deposits and expense overrides require withdrawals")
-        try:
-            transaction_date = date.fromisoformat(entry["date"])
-            amount = Decimal(entry["amount"])
-        except (ValueError, InvalidOperation) as error:
-            raise ValueError("Invalid date or amount in transaction override") from error
-        if not amount.is_finite() or amount <= 0:
-            raise ValueError("Invalid amount in transaction override")
-        identity = (
-            transaction_date,
-            entry["account"],
-            entry["description"],
-            amount,
-            entry["direction"],
-        )
-        if identity in overrides:
-            raise ValueError("Duplicate transaction override entry")
-        overrides[identity] = entry["type"]
-
-    return overrides
 
 
 def money(s):
@@ -367,20 +272,21 @@ def load_pdfs(root):
     return texts
 
 
-def save_transactions(pdf_folders: pathlib.Path,
-                      output_folder: pathlib.Path,
-                      transaction_type: str):
+def process_pdf_statements(pdf_folders: pathlib.Path,
+                           output_folder: pathlib.Path,
+                           transaction_type: str):
     """Save transactions to JSON and CSV files."""
 
     output_folder.mkdir(exist_ok=True, parents=True)
+
     transactions = {}
     for path, text in load_pdfs(pdf_folders).items():
         rows = parse_statement(text)
         if rows is None:
-            print(f"Skipped {path}: no 'From <date> to <date>' statement period found")
+            logging.debug(f"Skipped {path}: no 'From <date> to <date>' statement period found")
             continue
 
-        print(f"{os.path.basename(path)}: {len(rows)} transactions")
+        logging.debug(f"{os.path.basename(path)}: {len(rows)} transactions")
 
         for r in rows:
             if str(r["date"]) not in transactions:
@@ -401,7 +307,6 @@ def save_transactions(pdf_folders: pathlib.Path,
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()
             writer.writerows(rows)
-        print(f"{filename}: {len(rows)} rows")
 
     return transactions
 
@@ -451,9 +356,25 @@ def save_review_transactions(transactions):
 def process_ledger(transaction_data: list, account_types=None):
     """Classify imported rows and save a ledger and last-observed financial summary."""
 
+    def eligible_for_transfer(record):
+        """Determine if a transaction record is eligible to be matched as a transfer."""
+        if record["override_type"] is not None:
+            return record["override_type"] == "TRANSFER"
+
+        return not any((
+            record["purchase"],
+            record["insurance_income"],
+            record["etransfer_income"],
+            record["etransfer_expense"],
+            record["loan_expense"],
+            record["loan_income"],
+            record["card_income"]
+        ))
+
     if account_types is None:
-        account_types = load_account_config()
-    transaction_overrides = load_transaction_overrides()
+        account_types = load_account_info()
+
+    transaction_overrides = {}
 
     account_names = {
         folder: "Credit Card" if kind == "Credit Card" else folder
@@ -476,10 +397,7 @@ def process_ledger(transaction_data: list, account_types=None):
     etransfer_income_re = re.compile(r"\be[\s-]?transfer\s+received\b", re.I)
     card_re = re.compile(r"\b(?:mastercard|credit card|master card)\b", re.I)
     external_transfer_re = re.compile(r"\b(?:interac|e[\s-]?transfer)\b", re.I)
-    transfer_reference_re = re.compile(
-        r"\bonline (?:banking transfer|transfer to deposit account)\s*-\s*(\d+)\b",
-        re.I,
-    )
+    transfer_reference_re = re.compile(r"\bonline (?:banking transfer|transfer to deposit account)\s*-\s*(\d+)\b", re.I)
     account_patterns = {
         "Chequing": re.compile(r"\b(?:chequing|checking)\b", re.I),
         "Savings": re.compile(r"\bsavings\b", re.I),
@@ -599,27 +517,17 @@ def process_ledger(transaction_data: list, account_types=None):
                    "withdrawal" if record["outgoing"] else "deposit",
                ) == identity
         ]
+
         if len(matching) > 1:
             raise ValueError("A transaction override matches multiple source transactions")
+
         if not matching:
-            print("Warning: a transaction override did not match a source transaction")
+            logging.warning("A transaction override did not match a source transaction")
             continue
+
         matching[0]["override_type"] = override_type
         if override_type == "TRANSFER":
             matching[0]["transfer_hint"] = True
-
-    def eligible_for_transfer(record):
-        if record["override_type"] is not None:
-            return record["override_type"] == "TRANSFER"
-        return not any((
-            record["purchase"],
-            record["insurance_income"],
-            record["etransfer_income"],
-            record["etransfer_expense"],
-            record["loan_expense"],
-            record["loan_income"],
-            record["card_income"],
-        ))
 
     # Any plausible competing row prevents a match, even if its description is unclear.
     candidates = {record["id"]: [] for record in records}
@@ -683,6 +591,7 @@ def process_ledger(transaction_data: list, account_types=None):
         for record_id, possible in preferred_candidates.items():
             if len(possible) != 1:
                 continue
+
             record = by_id[record_id]
             other = by_id[possible[0]]
             if (preferred_candidates[other["id"]] == [record_id]
@@ -696,8 +605,10 @@ def process_ledger(transaction_data: list, account_types=None):
                         for account in (record["account"], other["account"])
                     }):
                 new_matches[record_id] = other["id"]
+
         if not new_matches:
             break
+
         matched.update(new_matches)
 
     # Pair balanced, otherwise indistinguishable card payments in statement order.
@@ -706,19 +617,23 @@ def process_ledger(transaction_data: list, account_types=None):
         for record in records
         if record["row"].get("reference")
     )
+
     visited = set()
     order_matched = set()
     for record in records:
         if record["id"] in matched or record["id"] in visited or not remaining_candidates[record["id"]]:
             continue
+
         component = set()
         pending = [record["id"]]
+
         while pending:
             current = pending.pop()
             if current in component:
                 continue
             component.add(current)
             pending.extend(remaining_candidates[current])
+
         visited.update(component)
 
         group = [by_id[record_id] for record_id in component]
@@ -769,6 +684,7 @@ def process_ledger(transaction_data: list, account_types=None):
             continue
         other_id = matched.get(record["id"])
         other = by_id[other_id] if other_id is not None else None
+
         if other:
             outgoing = record if record["outgoing"] else other
             incoming = other if record["outgoing"] else record
@@ -781,6 +697,7 @@ def process_ledger(transaction_data: list, account_types=None):
             source_ids = [record["id"]]
             from_account = record["account"] if record["outgoing"] else None
             to_account = None if record["outgoing"] else record["account"]
+
             if record["override_type"] is not None:
                 transaction_type = record["override_type"]
 
@@ -920,12 +837,13 @@ if __name__ == "__main__":
     parser.add_argument("--folder", required=True)
     args = parser.parse_args()
 
-    account_types = load_account_config()
+    account_types = load_account_info()
     statement_types = dict.fromkeys(account_types)
+
     for statement_type in statement_types:
-        transactions = save_transactions(
-            pathlib.Path(args.folder) / statement_type,
-            OUTPUT_PATH / statement_type,
+        transactions = process_pdf_statements(
+            pathlib.Path(args.folder) / str(statement_type),
+            OUTPUT_PATH / str(statement_type),
             statement_type.lower(),
         )
         statement_types[statement_type] = transactions
