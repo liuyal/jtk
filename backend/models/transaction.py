@@ -59,6 +59,7 @@ class TransactionBase(BaseModel):
     to_account: str | None = Field(default=None)
     amount: float = Field(gt=0, allow_inf_nan=False)
     category: CategoryStr
+    subcategory: CategoryStr | None = Field(default=None)
     note: Note
 
 
@@ -82,6 +83,7 @@ class TransactionUpdate(TransactionBase):
     to_account: str | None = Field(default=None)
     amount: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     category: CategoryStr | None = None
+    subcategory: CategoryStr | None = None
     note: Note | None = None
 
 

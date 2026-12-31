@@ -66,17 +66,34 @@ class TestTransactionGenerate(BaseTest):
             "from",
             "to",
             "amount",
-            "category"
+            "category",
+            "subcategory"
         }
 
-        file_folder = Path(__file__).resolve().parents[3] / "data" / "output" / "transactions" / "ledger.json"
-        with open(file_folder, "r", encoding="utf-8") as f:
+        mapping_file = Path(__file__).resolve().parents[3] / "data" / "output" / "transactions" / "categories_mapping.json"
+        with open(mapping_file, "r", encoding="utf-8") as f:
+            categories_mapping = json.load(f)
+
+        ledger_file = Path(__file__).resolve().parents[3] / "data" / "output" / "transactions" / "ledger.json"
+        with open(ledger_file, "r", encoding="utf-8") as f:
             for i in json.load(f)["transactions"]:
                 payload = {k: v for k, v in i.items() if k in transaction_fields}
                 payload["transaction_type"] = payload.pop("type")
                 payload["from_account"] = payload.pop("from")
                 payload["to_account"] = payload.pop("to")
-                payload["note"] = payload.get("category","")
+
+                transaction_detail = payload.get("category", "").lower()
+                if transaction_detail.startswith("online banking transfer"):
+                    transaction_detail = "online banking transfer"
+                elif transaction_detail.startswith("mobile cheque deposit"):
+                    transaction_detail = "mobile cheque deposit"
+                elif transaction_detail.startswith("online transfer to deposit account"):
+                    transaction_detail = "online transfer to deposit account"
+
+                payload["note"] = transaction_detail
+                payload["category"] = categories_mapping[transaction_detail]["category"]
+                payload["subcategory"] = categories_mapping[transaction_detail]["subcategory"]
+
                 response = session.post(f"{self.__class__.url}/transactions", json=payload)
                 assert response.status_code == 201, response.content
 
