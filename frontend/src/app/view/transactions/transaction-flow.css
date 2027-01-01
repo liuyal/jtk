@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.flow-page {
+  padding: 8px 0;
+}
+
+.page-head,
+.actions,
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.page-head {
+  margin-bottom: 18px;
+}
+
+.page-head h1 {
+  margin: 2px 0;
+  font-size: 24px;
+}
+
+.page-head .eyebrow,
+.page-head .description,
+.section-head p {
+  margin: 0;
+}
+
+.description,
+.hint {
+  color: var(--text-dim);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.field select {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 4px 32px 4px 9px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.tiles app-stat-tile {
+  margin: 0;
+}
+
+.chart-card {
+  margin-top: 16px;
+}
+
+.section-head {
+  margin-bottom: 10px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.hint {
+  margin-top: 3px !important;
+  font-size: 12px;
+}
+
+.chart {
+  min-height: 520px;
+}
+
+.stale {
+  color: var(--bad);
+}
+
+@media (max-width: 600px) {
+  .page-head {
+    align-items: flex-start;
+  }
+
+}

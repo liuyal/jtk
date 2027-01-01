@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.hint {
+  margin: 0 0 10px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.metric {
+  margin: 0;
+  padding: 14px;
+}
+
+.metric h3,
+.card h3 {
+  margin: 0 0 8px;
+  color: var(--text-faint);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.metric div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--text-dim);
+}
+
+.metric strong {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.metric .hint {
+  margin: 7px 0 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 330px;
+  min-width: 0;
+  margin: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.category {
+  height: auto;
+}
+
+.category .chart {
+  flex: none;
+}
+
+.section-head,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-head {
+  justify-content: space-between;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.field select {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 4px 32px 4px 9px;
+}
+
+.tabs {
+  display: flex;
+  width: auto;
+  gap: 6px;
+  margin: 0;
+  box-shadow: none;
+}
+
+.tabs .btn {
+  flex: none;
+  margin: 0;
+  border-radius: 5px;
+}
+
+.tabs .active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chart {
+  flex: 1;
+  min-height: 0;
+}
+
+@container (max-width: 800px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
