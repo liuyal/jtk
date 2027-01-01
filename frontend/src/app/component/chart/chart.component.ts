@@ -7,10 +7,11 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import * as echarts from 'echarts/core';
-import { BarChart, HeatmapChart, LineChart, PieChart } from 'echarts/charts';
+import { BarChart, HeatmapChart, LineChart, PieChart, SankeyChart } from 'echarts/charts';
 import {
   CalendarComponent,
   GridComponent,
@@ -26,6 +27,7 @@ echarts.use([
   HeatmapChart,
   LineChart,
   PieChart,
+  SankeyChart,
   CalendarComponent,
   GridComponent,
   LegendComponent,
@@ -34,6 +36,14 @@ echarts.use([
   VisualMapComponent,
   CanvasRenderer,
 ]);
+
+function isLegendSelection(value: unknown): value is Record<string, boolean> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((selected) => typeof selected === 'boolean')
+  );
+}
 
 @Component({
   selector: 'app-chart',
@@ -45,6 +55,7 @@ echarts.use([
 export class ChartComponent {
   readonly option = input.required<echarts.EChartsCoreOption>();
   readonly label = input.required<string>();
+  readonly legendSelectionChange = output<Record<string, boolean>>();
 
   private readonly chart = signal<echarts.ECharts | undefined>(undefined);
 
@@ -54,6 +65,18 @@ export class ChartComponent {
 
     afterNextRender(() => {
       const chart = echarts.init(element);
+      chart.on('legendselectchanged', (event: unknown) => {
+        if (
+          typeof event !== 'object' ||
+          event === null ||
+          !('selected' in event) ||
+          !isLegendSelection(event.selected)
+        ) {
+          console.error('Invalid chart legend selection event', event);
+          return;
+        }
+        this.legendSelectionChange.emit({ ...event.selected });
+      });
       const observer = new ResizeObserver(() => chart.resize());
       observer.observe(element);
       destroyRef.onDestroy(() => {

@@ -83,13 +83,16 @@ export function trendOption(data: {
   /** Tooltip headings, where there is room for more than the axis labels */
   headings: string[];
   series: ChartSeries[];
+  selected: Record<string, boolean>;
   unfinished: boolean[];
   movingAverage: { name: string; values: (number | null)[] } | null;
   average: number | null;
   format: Format;
 }): EChartsCoreOption {
-  const { labels, headings, series, unfinished, movingAverage, average, format } = data;
-  const totals = labels.map((_, i) => series.reduce((sum, s) => sum + s.values[i], 0));
+  const { labels, headings, series, selected, unfinished, movingAverage, average, format } = data;
+  const totals = labels.map((_, i) =>
+    series.reduce((sum, s) => sum + (selected[s.name] === false ? 0 : s.values[i]), 0),
+  );
 
   const bars = series.map((s) => ({
     name: s.name,
@@ -142,6 +145,7 @@ export function trendOption(data: {
     legend: {
       ...legend(),
       data: [...series.map((s) => s.name), ...(movingAverage ? [movingAverage.name] : [])],
+      selected,
     },
     grid: { top: 40, left: 8, right: 12, bottom: 4, containLabel: true },
     tooltip: {

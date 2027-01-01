@@ -25,23 +25,7 @@
 }
 
 <div class="dashboard">
-  @if (records() === null) {
-    @if (failed()) {
-      <app-error-state [message]="'Could not load ' + config().noun.many">
-        <button type="button" class="btn" [disabled]="loading()" (click)="load()">Try again</button>
-      </app-error-state>
-    } @else {
-      <app-loader></app-loader>
-    }
-  } @else if (records()!.length === 0) {
-    <app-empty-state [message]="'No ' + config().noun.many + ' yet'">
-      @if (config().editing) {
-        <button type="button" class="btn btn-primary" (click)="popup.set({ type: 'create' })">
-          Add {{ config().noun.one }}
-        </button>
-      }
-    </app-empty-state>
-  } @else {
+  @if (extraTab() || (records() !== null && records()!.length > 0)) {
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="View">
         <button
@@ -62,39 +46,74 @@
         >
           All {{ config().noun.many }}
         </button>
+        @if (extraTab()) {
+          <button
+            type="button"
+            class="btn btn-small"
+            [class.active]="tab() === 'extra'"
+            [attr.aria-pressed]="tab() === 'extra'"
+            (click)="tab.set('extra')"
+          >
+            {{ extraTabLabel() }}
+          </button>
+        }
       </div>
 
-      @if (range().from <= range().to) {
-        <span class="eyebrow"> {{ formatDate(range().from) }} - {{ formatDate(range().to) }} </span>
-      }
-      @if (failed()) {
-        <span class="stale" role="alert">Refresh failed, showing earlier data</span>
-      }
+      @if (tab() !== 'extra' && records() !== null && records()!.length > 0) {
+        @if (range().from <= range().to) {
+          <span class="eyebrow"> {{ formatDate(range().from) }} - {{ formatDate(range().to) }} </span>
+        }
+        @if (failed()) {
+          <span class="stale" role="alert">Refresh failed, showing earlier data</span>
+        }
 
-      <div class="actions">
-        <label class="field">
-          Show
-          <select (change)="setMeasure($any($event.target).value)">
-            @for (option of measures(); track option.id) {
-              <option [value]="option.id" [selected]="option.id === measure().id">
-                {{ option.label }}
-              </option>
-            }
-          </select>
-        </label>
-        <button
-          type="button"
-          class="btn btn-small"
-          title="Refresh data"
-          aria-label="Refresh data"
-          [disabled]="loading()"
-          (click)="load()"
-        >
-          <i class="fa-solid fa-rotate-right" [class.fa-spin]="loading()" aria-hidden="true"></i>
-        </button>
-      </div>
+        <div class="actions">
+          @if (!overview()) {
+            <label class="field">
+              Show
+              <select (change)="setMeasure($any($event.target).value)">
+                @for (option of measures(); track option.id) {
+                  <option [value]="option.id" [selected]="option.id === measure().id">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          <button
+            type="button"
+            class="btn btn-small"
+            title="Refresh data"
+            aria-label="Refresh data"
+            [disabled]="loading()"
+            (click)="load()"
+          >
+            <i class="fa-solid fa-rotate-right" [class.fa-spin]="loading()" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
     </div>
+  }
 
+  @if (tab() === 'extra') {
+    <ng-container [ngTemplateOutlet]="extraTab()"></ng-container>
+  } @else if (records() === null) {
+    @if (failed()) {
+      <app-error-state [message]="'Could not load ' + config().noun.many">
+        <button type="button" class="btn" [disabled]="loading()" (click)="load()">Try again</button>
+      </app-error-state>
+    } @else {
+      <app-loader></app-loader>
+    }
+  } @else if (records()!.length === 0) {
+    <app-empty-state [message]="'No ' + config().noun.many + ' yet'">
+      @if (config().editing) {
+        <button type="button" class="btn btn-primary" (click)="popup.set({ type: 'create' })">
+          Add {{ config().noun.one }}
+        </button>
+      }
+    </app-empty-state>
+  } @else {
     <div class="section filters">
       <label class="field">
         Period
@@ -157,6 +176,11 @@
         (edit)="popup.set({ type: 'edit', record: $event })"
         (remove)="popup.set({ type: 'delete', record: $event })"
       ></app-record-table>
+    } @else if (overview()) {
+      <ng-container
+        [ngTemplateOutlet]="overview()"
+        [ngTemplateOutletContext]="overviewContext()"
+      ></ng-container>
     } @else {
       @if (visible().length === 0) {
         <app-empty-state [message]="'No ' + config().noun.many + ' match these filters'">
@@ -230,6 +254,7 @@
               <app-chart
                 [option]="trendChart()"
                 [label]="measure().label + ' per ' + granularity()"
+                (legendSelectionChange)="trendLegend.set($event)"
               ></app-chart>
             </div>
           </section>

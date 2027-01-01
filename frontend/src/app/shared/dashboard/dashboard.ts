@@ -4,12 +4,14 @@ import {
   DestroyRef,
   Injector,
   OnInit,
+  TemplateRef,
   computed,
   inject,
   input,
   runInInjectionContext,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChartComponent } from '../../component/chart/chart.component';
 import { EmptyStateComponent } from '../../component/empty-state/empty.state.component';
@@ -101,6 +103,7 @@ const plural = (count: number, one: string, many = `${one}s`) =>
     FilterSelectComponent,
     LoaderComponent,
     ModalComponent,
+    NgTemplateOutlet,
     RecordFormComponent,
     RecordTableComponent,
     StatTileComponent,
@@ -111,6 +114,10 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 })
 export class Dashboard implements OnInit {
   readonly config = input.required<DashboardConfig>();
+  readonly extraTab = input<TemplateRef<unknown> | null>(null);
+  readonly extraTabLabel = input('');
+  readonly overview = input<TemplateRef<unknown> | null>(null);
+  readonly defaultPreset = input<Exclude<RangePreset, 'custom'>>('all');
 
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -124,11 +131,12 @@ export class Dashboard implements OnInit {
   private readonly today = signal(todayIso());
 
   protected readonly popup = signal<Popup | null>(null);
-  protected readonly tab = signal<'overview' | 'records'>('overview');
+  protected readonly tab = signal<'overview' | 'records' | 'extra'>('overview');
   protected readonly selection = signal<Selection>({});
   protected readonly preset = signal<RangePreset>('all');
   private readonly customRange = signal<DateRange | null>(null);
   protected readonly granularity = signal<Granularity>('week');
+  protected readonly trendLegend = signal<Record<string, boolean>>({});
   private readonly pickedMeasure = signal<string | null>(null);
   private readonly pickedGroup = signal<string | null>(null);
 
@@ -157,6 +165,13 @@ export class Dashboard implements OnInit {
   });
 
   protected readonly visible = computed(() => rowsBetween(this.filtered(), this.range()));
+  protected readonly overviewContext = computed(() => ({
+    $implicit: this.visible().map((row) => row.raw),
+    allRecords: this.filtered().map((row) => row.raw),
+    range: this.range(),
+    openStart: this.range().from === this.firstDate(),
+    today: this.today(),
+  }));
 
   /** Unlike the statistics, the table includes planned records */
   protected readonly tableRows = computed(() => {
@@ -180,9 +195,11 @@ export class Dashboard implements OnInit {
 
   // ---------- options ----------
 
-  protected readonly measures = computed(() =>
-    availableMeasures(this.config(), this.records() ?? []),
-  );
+  protected readonly measures = computed(() => {
+    const filtered = this.filtered();
+    const records = filtered.length > 0 ? filtered.map((row) => row.raw) : this.records() ?? [];
+    return availableMeasures(this.config(), records);
+  });
   protected readonly measure = computed(
     () => this.measures().find((m) => m.id === this.pickedMeasure()) ?? this.measures()[0],
   );
@@ -213,7 +230,8 @@ export class Dashboard implements OnInit {
 
   protected readonly isFiltered = computed(
     () =>
-      this.preset() !== 'all' || Object.values(this.selection()).some((values) => values?.length),
+      this.preset() !== this.defaultPreset() ||
+      Object.values(this.selection()).some((values) => values?.length),
   );
 
   /** Badge colours in the table */
@@ -404,9 +422,24 @@ export class Dashboard implements OnInit {
     const { window } = GRANULARITIES.find(({ id }) => id === granularity)!;
     const buckets = this.buckets()[granularity];
     const range = this.range();
+    const selected = this.trendLegend();
+    const series = this.groups().map(({ name, rows, color }) => ({
+      name,
+      color,
+      values: toBuckets(rows, this.measure().id, granularity, range, this.today()).map(
+        (bucket) => bucket.total,
+      ),
+    }));
+    const selectedBuckets = buckets.map((bucket, index) => ({
+      ...bucket,
+      total: series.reduce(
+        (sum, group) => sum + (selected[group.name] === false ? 0 : group.values[index]),
+        0,
+      ),
+    }));
 
     const smoothed = movingAverage(
-      buckets.map((bucket) => bucket.total),
+      selectedBuckets.map((bucket) => bucket.total),
       window,
     ).map((value, i) => (buckets[i].complete ? value : null));
 
@@ -419,19 +452,14 @@ export class Dashboard implements OnInit {
       headings: buckets.map(({ start, end }) =>
         granularity === 'week' ? formatSpan(start, end) : formatPeriod(start, granularity),
       ),
-      series: this.groups().map(({ name, rows, color }) => ({
-        name,
-        color,
-        values: toBuckets(rows, this.measure().id, granularity, range, this.today()).map(
-          (bucket) => bucket.total,
-        ),
-      })),
+      series,
+      selected,
       unfinished: buckets.map((bucket) => !bucket.complete),
       movingAverage:
         window > 1 && smoothed.some((value) => value !== null)
           ? { name: `${window} ${granularity} average`, values: smoothed }
           : null,
-      average: this.averages()[granularity]?.value ?? null,
+      average: averageOf(selectedBuckets, range)?.value ?? null,
       format: this.format,
     });
   });
@@ -485,6 +513,7 @@ export class Dashboard implements OnInit {
   // ---------- actions ----------
 
   ngOnInit(): void {
+    this.preset.set(this.defaultPreset());
     this.load();
   }
 
@@ -536,7 +565,7 @@ export class Dashboard implements OnInit {
 
   protected resetFilters(): void {
     this.selection.set({});
-    this.preset.set('all');
+    this.preset.set(this.defaultPreset());
   }
 
   protected setMeasure(id: string): void {

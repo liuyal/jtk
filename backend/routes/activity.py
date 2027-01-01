@@ -85,7 +85,10 @@ async def get_all_activities(
         limit=limit
     )
 
-    return {"count": len(activities), "activities": activities}
+    return {
+        "count": len(activities),
+        "activities": activities
+    }
 
 
 @router.get(f"/api/{API_VERSION}/activities/{{activity_id}}",

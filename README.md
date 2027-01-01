@@ -70,6 +70,15 @@ The database is stored in `/datadrive/mongodb` on the host, so it survives all o
 
 Every dashboard has its own folder in `src/app/view/` and uses the shared template in `src/app/shared/dashboard/`. Activities is the first. See [agent.md](agent.md) for the structure and how to add another.
 
+The Transactions overview reports income and expenses separately. Transfers and review items are
+excluded from its statistics; the table still shows review items. Period averages use complete
+periods when available, otherwise they are projected from the selected date range. The Cash flow
+tab groups smaller categories in its Sankey diagram and shows recorded movements, not an allocation
+of income to expenses. The trend, breakdown, weekday and Cash flow charts can group by
+category or subcategory; subcategory labels include their parent category, and missing values are
+shown explicitly. A subcategory filter also applies to the overview charts and transaction table.
+The trend, weekday and Cash flow charts group smaller categories for readability.
+
 ![Activities dashboard with sample data](frontend/docs/dashboard.png)
 
 ### Development server

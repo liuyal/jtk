@@ -85,7 +85,10 @@ async def get_all_transactions(
         limit=limit
     )
 
-    return {"count": len(transactions), "transactions": transactions}
+    return {
+        "count": len(transactions),
+        "transactions": transactions
+    }
 
 
 @router.get(f"/api/{API_VERSION}/transactions/{{transaction_id}}",
