@@ -24,4 +24,16 @@ export const DASHBOARDS: DashboardLink[] = [
     icon: 'fa-credit-card',
     load: () => import('./transactions/transactions').then((m) => m.Transactions),
   },
+  {
+    id: 'compass',
+    label: 'Compass',
+    icon: 'fa-compass',
+    load: () => import('./compass/compass').then((m) => m.Compass),
+  },
+  {
+    id: 'utility',
+    label: 'Utility',
+    icon: 'fa-screwdriver-wrench',
+    load: () => import('./utility/utility').then((m) => m.Utility),
+  },
 ];
